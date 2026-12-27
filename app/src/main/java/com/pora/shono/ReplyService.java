@@ -26,14 +26,16 @@ public class ReplyService extends NotificationListenerService {
     note("৫ সেকেন্ড অপেক্ষা করছি: "+name);
     h.postDelayed(()->{if(wait.get(chat)==token) new Thread(()->{
       try{
-        String reply=p.getString("key","").isEmpty()?p.getString("rule",""):ask(p,msg);
+        String who=app+":"+name, link=p.getString("voice","");
+        boolean hi=p.getBoolean("voiceOn",false)&&!link.isEmpty()&&!p.getString("greeted","").contains("|"+who+"|");
+        String reply=hi?p.getString("hello","")+"\n"+link:p.getString("key","").isEmpty()?p.getString("rule",""):ask(p,msg);
         h.post(()->{
           if(wait.get(chat)!=token||!p.getBoolean("on",false)||reply.isEmpty()) return;
           Intent i=new Intent(); Bundle b=new Bundle();
           for(RemoteInput r:action.getRemoteInputs()) b.putCharSequence(r.getResultKey(),reply);
           RemoteInput.addResultsToIntent(action.getRemoteInputs(),i,b);
           sent.put(chat,reply); last.put(chat,SystemClock.elapsedRealtime());
-          try{action.actionIntent.send(this,0,i); note("উত্তর পাঠানো হয়েছে: "+name); log("↪ "+name+"-কে: "+reply);}catch(Exception e){note("পাঠানো যায়নি: "+e.getMessage());}
+          try{action.actionIntent.send(this,0,i); if(hi) p.edit().putString("greeted",p.getString("greeted","")+"|"+who+"|").apply(); note("উত্তর পাঠানো হয়েছে: "+name); log("↪ "+name+"-কে: "+reply);}catch(Exception e){note("পাঠানো যায়নি: "+e.getMessage());}
         });
       }catch(Exception e){note("API এরর: "+e.getMessage());}
     }).start();},5000);

@@ -20,6 +20,7 @@ public class MainActivity extends Activity {
     root.addView(btn("🔊 শোনো",()->{tts.setLanguage(new Locale(Tr.CODES[to.getSelectedItemPosition()])); tts.speak(out.getText(),0,null,"a");}));
     root.addView(btn("ভাসমান বাটন চালু করুন",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
     root.addView(btn("অটো রিপ্লাই",()->startActivity(new Intent(this,AutoActivity.class))));
+    root.addView(btn("🎙 স্বাগত ভয়েস",()->startActivity(new Intent(this,VoiceActivity.class))));
     setContentView(root);
   }
   void go(){
