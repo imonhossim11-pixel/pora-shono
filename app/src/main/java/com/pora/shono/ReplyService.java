@@ -4,38 +4,50 @@ import java.io.*; import java.net.*; import java.util.*; import org.json.*;
 public class ReplyService extends NotificationListenerService {
   final Handler h=new Handler(Looper.getMainLooper());
   final Map<String,String> seen=new HashMap<>(), sent=new HashMap<>(); final Map<String,Long> last=new HashMap<>();
+  final Map<String,Object> wait=new java.util.concurrent.ConcurrentHashMap<>();
   public void onNotificationPosted(StatusBarNotification sb){
-    String pkg=sb.getPackageName(); if(!pkg.equals("com.whatsapp")&&!pkg.equals("com.whatsapp.w4b")) return;
-    SharedPreferences p=getSharedPreferences("auto",0); if(!p.getBoolean("on",false)) return;
+    String pkg=sb.getPackageName(), app=pkg.startsWith("com.whatsapp")?"WhatsApp":pkg.equals("com.facebook.orca")?"Messenger":null;
+    if(app==null) return;
     Notification n=sb.getNotification(); Bundle x=n.extras;
     if((n.flags&Notification.FLAG_GROUP_SUMMARY)!=0) return;
-    if(x.getBoolean("android.isGroupConversation")){note("গ্রুপ মেসেজ, উত্তর দেওয়া হয়নি"); return;}
-    if(n.actions==null){note("নোটিফিকেশনে Reply বাটন নেই"); return;}
     CharSequence c=x.getCharSequence(Notification.EXTRA_TEXT); if(c==null) return;
-    if(!allowed(p.getString("only",""),String.valueOf(x.getCharSequence(Notification.EXTRA_TITLE)))){note("নম্বর/নামের তালিকায় নেই: "+x.getCharSequence(Notification.EXTRA_TITLE)); return;}
-    String chat=sb.getKey(), msg=c.toString();
-    String id=n.when+":"+msg;
-    if(id.equals(seen.get(chat))||msg.equals(sent.get(chat))) return;
+    String chat=sb.getKey(), msg=c.toString(), name=String.valueOf(x.getCharSequence(Notification.EXTRA_TITLE)), id=n.when+":"+msg;
     Notification.Action act=null;
-    for(Notification.Action a:n.actions) if(a.getRemoteInputs()!=null) act=a;
-    if(act==null){note("নোটিফিকেশনে Reply বাটন নেই"); return;}
-    long now=SystemClock.elapsedRealtime(); Long t=last.get(chat); if(t!=null&&now-t<15000) return;
-    seen.put(chat,id); note("মেসেজ পেয়েছি, উত্তর তৈরি হচ্ছে"); last.put(chat,now); Notification.Action action=act;
-    h.postDelayed(()->new Thread(()->{
+    if(n.actions!=null) for(Notification.Action a:n.actions) if(a.getRemoteInputs()!=null) act=a;
+    if(act==null||id.equals(seen.get(chat))||msg.equals(sent.get(chat))) return;
+    seen.put(chat,id);
+    SharedPreferences p=getSharedPreferences("auto",0);
+    log(app+" • "+name+": "+msg);
+    if(!p.getBoolean("on",false)) return;
+    if(x.getBoolean("android.isGroupConversation")){note("গ্রুপ মেসেজ, উত্তর দেওয়া হয়নি"); return;}
+    if(!allowed(p.getString("only",""),name)){note("তালিকায় নেই: "+name); return;}
+    Long t=last.get(chat); if(t!=null&&SystemClock.elapsedRealtime()-t<15000) return;
+    Object token=new Object(); wait.put(chat,token); Notification.Action action=act;
+    note("৫ সেকেন্ড অপেক্ষা করছি: "+name);
+    h.postDelayed(()->{if(wait.get(chat)==token) new Thread(()->{
       try{
         String reply=p.getString("key","").isEmpty()?p.getString("rule",""):ask(p,msg);
-        if(reply.isEmpty()||!p.getBoolean("on",false)){note("উত্তর খালি বা সুইচ বন্ধ"); return;}
-        Intent i=new Intent(); Bundle b=new Bundle();
-        for(RemoteInput r:action.getRemoteInputs()) b.putCharSequence(r.getResultKey(),reply);
-        RemoteInput.addResultsToIntent(action.getRemoteInputs(),i,b);
-        h.post(()->{sent.put(chat,reply); try{action.actionIntent.send(this,0,i); note("উত্তর পাঠানো হয়েছে");}catch(Exception e){note("পাঠানো যায়নি: "+e.getMessage());}});
+        h.post(()->{
+          if(wait.get(chat)!=token||!p.getBoolean("on",false)||reply.isEmpty()) return;
+          Intent i=new Intent(); Bundle b=new Bundle();
+          for(RemoteInput r:action.getRemoteInputs()) b.putCharSequence(r.getResultKey(),reply);
+          RemoteInput.addResultsToIntent(action.getRemoteInputs(),i,b);
+          sent.put(chat,reply); last.put(chat,SystemClock.elapsedRealtime());
+          try{action.actionIntent.send(this,0,i); note("উত্তর পাঠানো হয়েছে: "+name); log("↪ "+name+"-কে: "+reply);}catch(Exception e){note("পাঠানো যায়নি: "+e.getMessage());}
+        });
       }catch(Exception e){note("API এরর: "+e.getMessage());}
-    }).start(),3000);
+    }).start();},5000);
+  }
+  public void onNotificationRemoved(StatusBarNotification sb){wait.remove(sb.getKey());}
+  synchronized void log(String s){
+    SharedPreferences p=getSharedPreferences("auto",0);
+    String all=s+"\n\n"+p.getString("log",""); if(all.length()>4000) all=all.substring(0,4000);
+    p.edit().putString("log",all).apply();
   }
   void note(String s){getSharedPreferences("auto",0).edit().putString("status",s).apply();}
   public void onListenerConnected(){note("নোটিফিকেশন সংযোগ চালু, মেসেজের অপেক্ষা");}
   static boolean allowed(String list,String title){
-    if(list.trim().isEmpty()) return true;
+    if(list.trim().isEmpty()) return false;
     String digits=title.replaceAll("[^0-9]","");
     for(String s:list.split(",")){
       s=s.trim(); if(s.isEmpty()) continue;
@@ -47,7 +59,7 @@ public class ReplyService extends NotificationListenerService {
   }
   String ask(SharedPreferences p,String msg) throws Exception {
     JSONObject body=new JSONObject().put("model",p.getString("model","")).put("messages",new JSONArray()
-      .put(new JSONObject().put("role","system").put("content",p.getString("rule","")))
+      .put(new JSONObject().put("role","system").put("content",p.getString("rule","")+" আমার নাম: "+p.getString("me","")+"। কেউ নাম জিজ্ঞেস করলে এই নাম বলবে। বট কি না জিজ্ঞেস করলে বলবে এটা অটো রিপ্লাই।"))
       .put(new JSONObject().put("role","user").put("content",msg)));
     HttpURLConnection c=(HttpURLConnection)new URL(p.getString("url","")).openConnection();
     c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setDoOutput(true);
