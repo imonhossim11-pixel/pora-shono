@@ -1,0 +1,44 @@
+package com.pora.shono;
+import android.app.*; import android.content.*; import android.os.*; import android.service.notification.*;
+import java.io.*; import java.net.*; import java.util.*; import org.json.*;
+public class ReplyService extends NotificationListenerService {
+  final Handler h=new Handler(Looper.getMainLooper());
+  final Map<String,String> seen=new HashMap<>(), sent=new HashMap<>(); final Map<String,Long> last=new HashMap<>();
+  public void onNotificationPosted(StatusBarNotification sb){
+    String pkg=sb.getPackageName(); if(!pkg.equals("com.whatsapp")&&!pkg.equals("com.whatsapp.w4b")) return;
+    SharedPreferences p=getSharedPreferences("auto",0); if(!p.getBoolean("on",false)) return;
+    Notification n=sb.getNotification(); Bundle x=n.extras;
+    if((n.flags&Notification.FLAG_GROUP_SUMMARY)!=0||x.getBoolean("android.isGroupConversation")||n.actions==null) return;
+    CharSequence c=x.getCharSequence(Notification.EXTRA_TEXT); if(c==null) return;
+    String chat=sb.getKey(), msg=c.toString();
+    if(msg.equals(seen.get(chat))||msg.equals(sent.get(chat))) return;
+    Notification.Action act=null;
+    for(Notification.Action a:n.actions) if(a.getRemoteInputs()!=null) act=a;
+    if(act==null) return;
+    long now=SystemClock.elapsedRealtime(); Long t=last.get(chat); if(t!=null&&now-t<15000) return;
+    seen.put(chat,msg); last.put(chat,now); Notification.Action action=act;
+    h.postDelayed(()->new Thread(()->{
+      try{
+        String reply=p.getString("key","").isEmpty()?p.getString("rule",""):ask(p,msg);
+        if(reply.isEmpty()||!p.getBoolean("on",false)) return;
+        Intent i=new Intent(); Bundle b=new Bundle();
+        for(RemoteInput r:action.getRemoteInputs()) b.putCharSequence(r.getResultKey(),reply);
+        RemoteInput.addResultsToIntent(action.getRemoteInputs(),i,b);
+        h.post(()->{sent.put(chat,reply); try{action.actionIntent.send(this,0,i);}catch(Exception e){}});
+      }catch(Exception e){android.util.Log.w("reply",e);}
+    }).start(),3000);
+  }
+  String ask(SharedPreferences p,String msg) throws Exception {
+    JSONObject body=new JSONObject().put("model",p.getString("model","")).put("messages",new JSONArray()
+      .put(new JSONObject().put("role","system").put("content",p.getString("rule","")))
+      .put(new JSONObject().put("role","user").put("content",msg)));
+    HttpURLConnection c=(HttpURLConnection)new URL(p.getString("url","")).openConnection();
+    c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setDoOutput(true);
+    c.setRequestProperty("Content-Type","application/json"); c.setRequestProperty("Authorization","Bearer "+p.getString("key",""));
+    try(OutputStream o=c.getOutputStream()){o.write(body.toString().getBytes("UTF-8"));}
+    try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
+      StringBuilder s=new StringBuilder(); String l; while((l=r.readLine())!=null) s.append(l);
+      return new JSONObject(s.toString()).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim();
+    }
+  }
+}

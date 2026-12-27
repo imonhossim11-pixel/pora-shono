@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
     ScrollView sv=new ScrollView(this); sv.addView(out); root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
     root.addView(btn("🔊 শোনো",()->{tts.setLanguage(new Locale(Tr.CODES[to.getSelectedItemPosition()])); tts.speak(out.getText(),0,null,"a");}));
     root.addView(btn("ভাসমান বাটন চালু করুন",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
+    root.addView(btn("অটো রিপ্লাই",()->startActivity(new Intent(this,AutoActivity.class))));
     setContentView(root);
   }
   void go(){
