@@ -10,6 +10,7 @@ public class ReplyService extends NotificationListenerService {
     Notification n=sb.getNotification(); Bundle x=n.extras;
     if((n.flags&Notification.FLAG_GROUP_SUMMARY)!=0||x.getBoolean("android.isGroupConversation")||n.actions==null) return;
     CharSequence c=x.getCharSequence(Notification.EXTRA_TEXT); if(c==null) return;
+    if(!allowed(p.getString("only",""),String.valueOf(x.getCharSequence(Notification.EXTRA_TITLE)))) return;
     String chat=sb.getKey(), msg=c.toString();
     if(msg.equals(seen.get(chat))||msg.equals(sent.get(chat))) return;
     Notification.Action act=null;
@@ -27,6 +28,17 @@ public class ReplyService extends NotificationListenerService {
         h.post(()->{sent.put(chat,reply); try{action.actionIntent.send(this,0,i);}catch(Exception e){}});
       }catch(Exception e){android.util.Log.w("reply",e);}
     }).start(),3000);
+  }
+  static boolean allowed(String list,String title){
+    if(list.trim().isEmpty()) return true;
+    String digits=title.replaceAll("[^0-9]","");
+    for(String s:list.split(",")){
+      s=s.trim(); if(s.isEmpty()) continue;
+      String d=s.replaceAll("[^0-9]","");
+      if(d.length()>=10){if(digits.endsWith(d.substring(d.length()-10))) return true;}
+      else if(title.equalsIgnoreCase(s)) return true;
+    }
+    return false;
   }
   String ask(SharedPreferences p,String msg) throws Exception {
     JSONObject body=new JSONObject().put("model",p.getString("model","")).put("messages",new JSONArray()
