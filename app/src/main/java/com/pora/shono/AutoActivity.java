@@ -21,7 +21,7 @@ public class AutoActivity extends Activity {
     model=field("Model-এর নাম","model","");
     rule=field("কীভাবে উত্তর দেবে / API ছাড়া স্থির মেসেজ","rule","ভদ্রভাবে বাংলায় ছোট উত্তর দাও।");
     me=field("আপনার নাম","me","");
-    only=field("যাদের উত্তর দেবে: আইডির নাম বা নম্বর, কমা দিয়ে (খালি = কাউকে না)","only","");
+    only=field("যাদের উত্তর দেবে: আইডির নাম বা নম্বর, কমা দিয়ে (খালি = সবাই)","only","");
     sp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
       public void onItemSelected(AdapterView<?> a,android.view.View v,int i,long id){
         if(i==cur) return; save(); cur=i;
@@ -41,6 +41,6 @@ public class AutoActivity extends Activity {
   void button(String t,Runnable r){Button b=new Button(this); b.setText(t); b.setOnClickListener(v->r.run()); root.addView(b);}
   void save(){p.edit().putBoolean("on",on.isChecked()).putString("url",url.getText().toString().trim()).putString("key",key.getText().toString().trim()).putString("model",model.getText().toString().trim()).putString("me",me.getText().toString().trim()).putString("rule",rule.getText().toString()).putString("only",only.getText().toString()).putInt("ai",cur)
     .putString("url_"+cur,url.getText().toString().trim()).putString("key_"+cur,key.getText().toString().trim()).putString("model_"+cur,model.getText().toString().trim()).apply();}
-  protected void onResume(){super.onResume(); if(history!=null) history.setText("কে কী মেসেজ দিয়েছে:\n\n"+p.getString("log","")); if(status!=null) status.setText("অবস্থা: "+p.getString("status","নোটিফিকেশন অনুমতি এখনো সংযুক্ত হয়নি"));}
+  protected void onResume(){super.onResume(); if(history!=null) history.setText("কে কী মেসেজ দিয়েছে:\n\n"+p.getString("log","")); if(status!=null) status.setText("অবস্থা: "+p.getString("status","নোটিফিকেশন অনুমতি এখনো সংযুক্ত হয়নি")+"\nশেষ নোটিফিকেশন: "+p.getString("lastpkg","কিছু আসেনি"));}
   protected void onPause(){super.onPause(); save();}
 }

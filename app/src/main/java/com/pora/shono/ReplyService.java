@@ -7,18 +7,21 @@ public class ReplyService extends NotificationListenerService {
   final Map<String,Object> wait=new java.util.concurrent.ConcurrentHashMap<>();
   public void onNotificationPosted(StatusBarNotification sb){
     String pkg=sb.getPackageName(), app=pkg.startsWith("com.whatsapp")?"WhatsApp":pkg.equals("com.facebook.orca")?"Messenger":null;
+    getSharedPreferences("auto",0).edit().putString("lastpkg",pkg).apply();
     if(app==null) return;
     Notification n=sb.getNotification(); Bundle x=n.extras;
     if((n.flags&Notification.FLAG_GROUP_SUMMARY)!=0) return;
     CharSequence c=x.getCharSequence(Notification.EXTRA_TEXT); if(c==null) return;
-    String chat=sb.getKey(), msg=c.toString(), name=String.valueOf(x.getCharSequence(Notification.EXTRA_TITLE)), id=n.when+":"+msg;
+    String chat=sb.getKey(), msg=c.toString(), name=String.valueOf(x.getCharSequence(Notification.EXTRA_TITLE)).replaceAll("\\s*\\(\\d+ [^)]*\\)","").trim(), id=n.when+":"+msg;
     Notification.Action act=null;
     if(n.actions!=null) for(Notification.Action a:n.actions) if(a.getRemoteInputs()!=null) act=a;
+    if(act==null) for(Notification.Action a:new Notification.WearableExtender(n).getActions()) if(a.getRemoteInputs()!=null) act=a;
+    if(act==null) note(app+": Reply বাটন পাওয়া যায়নি");
     if(act==null||id.equals(seen.get(chat))||msg.equals(sent.get(chat))) return;
     seen.put(chat,id);
     SharedPreferences p=getSharedPreferences("auto",0);
     log(app+" • "+name+": "+msg);
-    if(!p.getBoolean("on",false)) return;
+    if(!p.getBoolean("on",false)){note("মেসেজ পেয়েছি, কিন্তু অটো রিপ্লাই সুইচ বন্ধ"); return;}
     if(x.getBoolean("android.isGroupConversation")){note("গ্রুপ মেসেজ, উত্তর দেওয়া হয়নি"); return;}
     if(!allowed(p.getString("only",""),name)){note("তালিকায় নেই: "+name); return;}
     Long t=last.get(chat); if(t!=null&&SystemClock.elapsedRealtime()-t<15000) return;
@@ -49,7 +52,7 @@ public class ReplyService extends NotificationListenerService {
   void note(String s){getSharedPreferences("auto",0).edit().putString("status",s).apply();}
   public void onListenerConnected(){note("নোটিফিকেশন সংযোগ চালু, মেসেজের অপেক্ষা");}
   static boolean allowed(String list,String title){
-    if(list.trim().isEmpty()) return false;
+    if(list.trim().isEmpty()) return true;
     String digits=title.replaceAll("[^0-9]","");
     for(String s:list.split(",")){
       s=s.trim(); if(s.isEmpty()) continue;
