@@ -1,7 +1,7 @@
 package com.pora.shono;
 import android.app.Activity; import android.content.*; import android.os.Bundle; import android.provider.Settings; import android.widget.*;
 public class AutoActivity extends Activity {
-  EditText url,key,model,rule,only; Spinner sp; int cur;
+  TextView status; EditText url,key,model,rule,only; Spinner sp; int cur;
   static final String[][] AI={
     {"Google Gemini","https://generativelanguage.googleapis.com/v1beta/openai/chat/completions","https://aistudio.google.com/apikey"},
     {"OpenAI","https://api.openai.com/v1/chat/completions","https://platform.openai.com/api-keys"},
@@ -30,11 +30,14 @@ public class AutoActivity extends Activity {
     });
     button("সেভ করুন",()->{save(); Toast.makeText(this,"সেভ হয়েছে",0).show();});
     button("নোটিফিকেশন অনুমতি দিন",()->startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+    status=new TextView(this); status.setTextSize(16); status.setTextColor(0xffc62828); root.addView(status,0); onResume();
+    button("অবস্থা রিফ্রেশ",this::onResume);
     ScrollView s=new ScrollView(this); s.setFitsSystemWindows(true); s.addView(root); setContentView(s);
   }
   EditText field(String label,String k,String def){TextView t=new TextView(this); t.setText(label); root.addView(t); EditText e=new EditText(this); e.setText(p.getString(k,def)); root.addView(e); return e;}
   void button(String t,Runnable r){Button b=new Button(this); b.setText(t); b.setOnClickListener(v->r.run()); root.addView(b);}
   void save(){p.edit().putBoolean("on",on.isChecked()).putString("url",url.getText().toString().trim()).putString("key",key.getText().toString().trim()).putString("model",model.getText().toString().trim()).putString("rule",rule.getText().toString()).putString("only",only.getText().toString()).putInt("ai",cur)
     .putString("url_"+cur,url.getText().toString().trim()).putString("key_"+cur,key.getText().toString().trim()).putString("model_"+cur,model.getText().toString().trim()).apply();}
+  protected void onResume(){super.onResume(); if(status!=null) status.setText("অবস্থা: "+p.getString("status","নোটিফিকেশন অনুমতি এখনো সংযুক্ত হয়নি"));}
   protected void onPause(){super.onPause(); save();}
 }
