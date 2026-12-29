@@ -47,6 +47,7 @@ public class MainActivity extends Activity {
     item(box,d,"📋  কপি করা লেখা শোনো",()->getWindow().getDecorView().postDelayed(this::readCopied,400));
     item(box,d,"🔵  ভাসমান বাটন",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
     item(box,d,"🔒  অ্যাপ লক",()->startActivity(new Intent(this,LockActivity.class)));
+    item(box,d,"⬆️  আপডেট",this::update);
     item(box,d,"💬  অটো রিপ্লাই",()->startActivity(new Intent(this,AutoActivity.class)));
     item(box,d,"🎙  স্বাগত ভয়েস",()->startActivity(new Intent(this,VoiceActivity.class)));
     ScrollView sv=new ScrollView(this); sv.setBackgroundColor(0xff33363d); sv.addView(box);
@@ -62,6 +63,27 @@ public class MainActivity extends Activity {
     if(t==null||t.toString().trim().isEmpty()){Toast.makeText(this,"আগে কোনো লেখা কপি করুন",0).show(); return;}
     String text=t.toString(); tts.setLanguage(new Locale(Tr.detect(text)));
     tts.speak(text.substring(0,Math.min(text.length(),3900)),0,null,"c");
+  }
+  void update(){
+    Toast.makeText(this,"আপডেট খোঁজা হচ্ছে…",0).show();
+    new Thread(()->{
+      try{
+        java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://api.github.com/repos/imonhossim11-pixel/pora-shono/releases/latest").openConnection();
+        c.setConnectTimeout(10000); c.setReadTimeout(10000);
+        String json=new java.util.Scanner(c.getInputStream(),"UTF-8").useDelimiter("\\A").next();
+        org.json.JSONObject o=new org.json.JSONObject(json);
+        int latest=Integer.parseInt(o.getString("tag_name").substring(1));
+        String url=o.getJSONArray("assets").getJSONObject(0).getString("browser_download_url");
+        int mine=getPackageManager().getPackageInfo(getPackageName(),0).versionCode;
+        runOnUiThread(()->{
+          if(isFinishing()) return;
+          android.app.AlertDialog.Builder a=new android.app.AlertDialog.Builder(this);
+          if(latest>mine) a.setMessage("নতুন ভার্সন v"+latest+" এসেছে").setPositiveButton("ডাউনলোড",(x,i)->startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url))));
+          else a.setMessage("আপনার অ্যাপ নতুনই আছে (v"+mine+")");
+          a.show();
+        });
+      }catch(Exception e){runOnUiThread(()->Toast.makeText(this,"আপডেট দেখা যায়নি। নেট চেক করুন",1).show());}
+    }).start();
   }
   void item(LinearLayout box,android.app.Dialog d,String text,Runnable r){
     TextView t=new TextView(this); t.setText(text); t.setTextSize(18); t.setTextColor(-1);

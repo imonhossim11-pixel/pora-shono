@@ -19,7 +19,11 @@ public class LockActivity extends Activity {
   void show(){
     box.removeAllViews();
     ComponentName admin=new ComponentName(this,AdminReceiver.class);
-    button("আনইনস্টল সুরক্ষা চালু",()->startActivity(new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN,admin)));
+    button("ডিলিট করতে PIN চাই (Settings লক হবে)",()->{
+      Set<String> a=new HashSet<>(Lock.prefs(this).getStringSet("apps",new HashSet<>()));
+      a.add("com.android.settings"); Lock.prefs(this).edit().putStringSet("apps",a).apply(); show();
+      startActivity(new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN,admin));
+    });
     button("আনইনস্টল সুরক্ষা বন্ধ",()->{((DevicePolicyManager)getSystemService(DEVICE_POLICY_SERVICE)).removeActiveAdmin(admin); Toast.makeText(this,"বন্ধ হয়েছে",0).show();});
     button("লকের জন্য Accessibility চালু করুন",()->startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
     Set<String> locked=new HashSet<>(Lock.prefs(this).getStringSet("apps",new HashSet<>()));
