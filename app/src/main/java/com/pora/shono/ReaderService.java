@@ -25,9 +25,9 @@ public class ReaderService extends AccessibilityService {
           else {bubble.load(true); handler.postDelayed(pending=()->{int[] l=new int[2]; v.getLocationOnScreen(l); bubble.load(false); read(l[0]+size/2,l[1]+size/2);},2000);}
         }
         if(e.getAction()==1&&!moved&&!faded){
-          android.content.SharedPreferences s=getSharedPreferences("p",0); int to=s.getInt("to",0)==0?1:0;
-          s.edit().putInt("to",to).apply(); bubble.invalidate();
-          Toast.makeText(ReaderService.this,to==0?"এখন বাংলায় শোনাবে":"এখন English-এ শোনাবে",0).show();
+          android.content.SharedPreferences s=getSharedPreferences("p",0); int mode=s.getBoolean("same",true)?0:s.getInt("to",0)==0?1:2; mode=(mode+1)%3;
+          s.edit().putBoolean("same",mode==0).putInt("to",mode==2?1:0).apply(); bubble.invalidate();
+          Toast.makeText(ReaderService.this,mode==0?"যে ভাষায় লেখা, সে ভাষায় শোনাবে":mode==1?"এখন বাংলায় শোনাবে":"এখন English-এ শোনাবে",0).show();
         }
         if(e.getAction()==1||e.getAction()==3) handler.postDelayed(fade,3000);
         return true;
@@ -46,7 +46,7 @@ public class ReaderService extends AccessibilityService {
     protected void onDraw(Canvas c){
       float m=getWidth()/2f, line=m/9;
       paint.setStyle(Paint.Style.FILL); paint.setColor(0xee5b4be1); c.drawCircle(m,m,m-line,paint);
-      paint.setColor(-1); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(m); paint.setFakeBoldText(true); String lab=new String[]{"বাং","EN","हि"}[getSharedPreferences("p",0).getInt("to",0)]; paint.setTextSize(m*0.7f); c.drawText(lab,m,m+m*0.25f,paint);
+      paint.setColor(-1); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(m); paint.setFakeBoldText(true); String lab=getSharedPreferences("p",0).getBoolean("same",true)?"অটো":new String[]{"বাং","EN","हि"}[getSharedPreferences("p",0).getInt("to",0)]; paint.setTextSize(m*0.7f); c.drawText(lab,m,m+m*0.25f,paint);
       paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(line);
       if(!busy){c.drawCircle(m,m,m-line,paint); return;}
       paint.setColor(0xffffc857);
@@ -73,11 +73,13 @@ public class ReaderService extends AccessibilityService {
       public void onDone(String id){String[] a=id.split(":"); if(Integer.parseInt(a[1])==parts.size()-1) handler.post(()->{if(Integer.parseInt(a[0])==turn) mark.show(null,null);});}
       public void onError(String id){}
     });
+    boolean same=getSharedPreferences("p",0).getBoolean("same",true);
     new Thread(()->{
       for(int i=first;i<parts.size();i++){
         if(mine!=turn) return;
         String say=parts.get(i), lang=Tr.CODES[pick];
-        try{say=Tr.translate(say,lang);}catch(Exception e){lang=say.matches("(?s).*[\\u0980-\\u09FF].*")?"bn":"en";}
+        if(same) lang=Tr.detect(say);
+        else try{say=Tr.translate(say,lang);}catch(Exception e){lang=Tr.detect(say);}
         String out=say, l=lang; int n=i;
         handler.post(()->{
           if(mine!=turn) return;

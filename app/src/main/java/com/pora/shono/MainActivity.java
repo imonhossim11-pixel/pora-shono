@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     TextView head=new TextView(this); head.setText("🌐  পড়া শোনো"); head.setTextSize(22); head.setTextColor(-1); head.setPadding((int)(12*dp),0,0,(int)(20*dp)); box.addView(head);
     item(box,d,"🔤  অনুবাদক",()->{});
     item(box,d,"🔊  শোনো",()->{tts.setLanguage(new Locale(Tr.CODES[to.getSelectedItemPosition()])); tts.speak(out.getText(),0,null,"a");});
+    item(box,d,"📋  কপি করা লেখা শোনো",()->getWindow().getDecorView().postDelayed(this::readCopied,400));
     item(box,d,"🔵  ভাসমান বাটন",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
     item(box,d,"💬  অটো রিপ্লাই",()->startActivity(new Intent(this,AutoActivity.class)));
     item(box,d,"🎙  স্বাগত ভয়েস",()->startActivity(new Intent(this,VoiceActivity.class)));
@@ -51,6 +52,13 @@ public class MainActivity extends Activity {
     w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xff33363d));
     w.setGravity(Gravity.LEFT);
     w.setLayout((int)(getResources().getDisplayMetrics().widthPixels*0.75f),-1);
+  }
+  void readCopied(){
+    android.content.ClipData c=((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
+    CharSequence t=c==null?null:c.getItemAt(0).coerceToText(this);
+    if(t==null||t.toString().trim().isEmpty()){Toast.makeText(this,"আগে কোনো লেখা কপি করুন",0).show(); return;}
+    String text=t.toString(); tts.setLanguage(new Locale(Tr.detect(text)));
+    tts.speak(text.substring(0,Math.min(text.length(),3900)),0,null,"c");
   }
   void item(LinearLayout box,android.app.Dialog d,String text,Runnable r){
     TextView t=new TextView(this); t.setText(text); t.setTextSize(18); t.setTextColor(-1);
