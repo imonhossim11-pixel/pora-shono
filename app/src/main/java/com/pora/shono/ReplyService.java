@@ -35,11 +35,11 @@ public class ReplyService extends NotificationListenerService {
     while(!times.isEmpty()&&now-times.get(0)>600000) times.remove(0);
     if(times.size()>=30){note("১০ মিনিটে ৩০টি উত্তর হয়েছে, লুপ ঠেকাতে থামানো: "+name); return;}
     times.add(now);
-    Long prev=next.get(chat); long at=Math.max(now+3000,prev==null?0:prev+3000); next.put(chat,at);
+    Long prev=next.get(chat); long at=Math.max(now+2000,prev==null?0:prev+2000); next.put(chat,at);
     Notification.Action action=act;
     String who=app+":"+name, link=p.getString("voice","");
     boolean hi=p.getBoolean("voiceOn",false)&&!link.isEmpty()&&!p.getString("greeted","").contains("|"+who+"|")&&greeting.add(who);
-    note("৩ সেকেন্ড অপেক্ষা করছি: "+name);
+    note("২ সেকেন্ড অপেক্ষা করছি: "+name);
     queue.schedule(()->{
       if(!p.getBoolean("on",false)){h.post(()->greeting.remove(who)); return;}
       String text, problem="", mine=own(p.getString("own",""),msg);
