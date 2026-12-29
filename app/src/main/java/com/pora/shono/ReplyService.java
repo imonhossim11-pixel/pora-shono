@@ -11,6 +11,7 @@ public class ReplyService extends NotificationListenerService {
     getSharedPreferences("auto",0).edit().putString("lastpkg",pkg).apply();
     if(app==null) return;
     Notification n=sb.getNotification(); Bundle x=n.extras;
+    if(getSharedPreferences("auto",0).getBoolean("callCut",false)&&cut(app,n,x)) return;
     if((n.flags&Notification.FLAG_GROUP_SUMMARY)!=0) return;
     CharSequence c=x.getCharSequence(Notification.EXTRA_TEXT); if(c==null) return;
     String chat=sb.getKey(), msg=c.toString(), name=String.valueOf(x.getCharSequence(Notification.EXTRA_TITLE)).replaceAll("\\s*\\(\\d+ [^)]*\\)","").trim(), id=n.when+":"+msg;
@@ -75,6 +76,19 @@ public class ReplyService extends NotificationListenerService {
     }),3,java.util.concurrent.TimeUnit.SECONDS);
   }
   static final String MISSED="এখন কল ধরতে পারছি না, মেসেজ দিন।";
+  boolean cut(String app,Notification n,Bundle x){
+    PendingIntent no=x.getParcelable("android.declineIntent");
+    if(no==null&&n.actions!=null&&(Notification.CATEGORY_CALL.equals(n.category)||n.fullScreenIntent!=null))
+      for(Notification.Action a:n.actions){
+        String t=String.valueOf(a.title).toLowerCase();
+        if(t.contains("decline")||t.contains("reject")||t.contains("প্রত্যাখ্যান")) no=a.actionIntent;
+      }
+    if(no==null) return false;
+    String name=String.valueOf(x.getCharSequence(Notification.EXTRA_TITLE)).trim();
+    try{no.send(); note(app+" কল কাটার চেষ্টা করা হয়েছে: "+name); log("✖ কল: "+app+" • "+name);}catch(Exception e){note("কল কাটা যায়নি: "+e.getMessage()); return true;}
+    missed(app,name,System.currentTimeMillis()/60000,null,false);
+    return true;
+  }
   static final String BUSY="আমি এখন ব্যস্ত, পরে জানাচ্ছি।";
   static String own(String list,String msg){
     String m=msg.toLowerCase(), best=null; int len=0;
