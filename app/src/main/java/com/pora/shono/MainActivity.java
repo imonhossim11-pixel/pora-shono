@@ -29,23 +29,33 @@ public class MainActivity extends Activity {
     Runnable wake=()->{dot.removeCallbacks(fade); dot.animate().cancel(); dot.setAlpha(1f); dot.postDelayed(fade,5000);};
     dot.setOnClickListener(v->{
       dot.removeCallbacks(fade); dot.animate().cancel(); dot.setAlpha(1f);
-      PopupMenu m=new PopupMenu(this,dot);
-      String[] items={"🔊 শোনো","ভাসমান বাটন চালু করুন","অটো রিপ্লাই","🎙 স্বাগত ভয়েস"};
-      for(int i=0;i<items.length;i++) m.getMenu().add(0,i,i,items[i]);
-      m.setOnMenuItemClickListener(x->{
-        switch(x.getItemId()){
-          case 0: tts.setLanguage(new Locale(Tr.CODES[to.getSelectedItemPosition()])); tts.speak(out.getText(),0,null,"a"); break;
-          case 1: startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); break;
-          case 2: startActivity(new Intent(this,AutoActivity.class)); break;
-          case 3: startActivity(new Intent(this,VoiceActivity.class)); break;
-        }
-        return true;
-      });
-      m.setOnDismissListener(x->wake.run());
-      m.show();
+      drawer(wake);
     });
     wake.run();
     setContentView(frame);
+  }
+  void drawer(Runnable wake){
+    android.app.Dialog d=new android.app.Dialog(this);
+    d.requestWindowFeature(1);
+    float dp=getResources().getDisplayMetrics().density;
+    LinearLayout box=new LinearLayout(this); box.setOrientation(1); box.setPadding((int)(12*dp),(int)(40*dp),(int)(12*dp),(int)(12*dp));
+    TextView head=new TextView(this); head.setText("🌐  পড়া শোনো"); head.setTextSize(22); head.setTextColor(-1); head.setPadding((int)(12*dp),0,0,(int)(20*dp)); box.addView(head);
+    item(box,d,"🔤  অনুবাদক",()->{});
+    item(box,d,"🔊  শোনো",()->{tts.setLanguage(new Locale(Tr.CODES[to.getSelectedItemPosition()])); tts.speak(out.getText(),0,null,"a");});
+    item(box,d,"🔵  ভাসমান বাটন",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+    item(box,d,"💬  অটো রিপ্লাই",()->startActivity(new Intent(this,AutoActivity.class)));
+    item(box,d,"🎙  স্বাগত ভয়েস",()->startActivity(new Intent(this,VoiceActivity.class)));
+    ScrollView sv=new ScrollView(this); sv.setBackgroundColor(0xff33363d); sv.addView(box);
+    d.setContentView(sv); d.setOnDismissListener(x->wake.run()); d.show();
+    android.view.Window w=d.getWindow();
+    w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xff33363d));
+    w.setGravity(Gravity.LEFT);
+    w.setLayout((int)(getResources().getDisplayMetrics().widthPixels*0.75f),-1);
+  }
+  void item(LinearLayout box,android.app.Dialog d,String text,Runnable r){
+    TextView t=new TextView(this); t.setText(text); t.setTextSize(18); t.setTextColor(-1);
+    int pad=(int)(16*getResources().getDisplayMetrics().density); t.setPadding(pad,pad,pad,pad);
+    t.setOnClickListener(v->{d.dismiss(); r.run();}); box.addView(t,new LinearLayout.LayoutParams(-1,-2));
   }
   void go(){
     String t=in.getText().toString().trim(); if(t.isEmpty()) return;
