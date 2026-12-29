@@ -7,7 +7,7 @@ public class ReplyService extends NotificationListenerService {
   final Map<String,Long> next=new HashMap<>(); final Map<String,List<Long>> recent=new HashMap<>();
   final java.util.concurrent.ScheduledExecutorService queue=java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
   public void onNotificationPosted(StatusBarNotification sb){
-    String pkg=sb.getPackageName(), app=pkg.startsWith("com.whatsapp")?"WhatsApp":pkg.equals("com.facebook.orca")?"Messenger":pkg.startsWith("org.telegram.messenger")||pkg.equals("org.thunderdog.challegram")?"Telegram":null;
+    String pkg=sb.getPackageName(), app=pkg.startsWith("com.whatsapp")?"WhatsApp":pkg.equals("com.facebook.orca")?"Messenger":pkg.startsWith("org.telegram.messenger")||pkg.equals("org.thunderdog.challegram")?"Telegram":pkg.startsWith("com.imo.android")?"imo":pkg.equals("com.zhiliaoapp.musically")||pkg.equals("com.ss.android.ugc.trill")?"TikTok":null;
     getSharedPreferences("auto",0).edit().putString("lastpkg",pkg).apply();
     if(app==null) return;
     Notification n=sb.getNotification(); Bundle x=n.extras;
@@ -17,8 +17,11 @@ public class ReplyService extends NotificationListenerService {
     Notification.Action act=null;
     if(n.actions!=null) for(Notification.Action a:n.actions) if(a.getRemoteInputs()!=null) act=a;
     if(act==null) for(Notification.Action a:new Notification.WearableExtender(n).getActions()) if(a.getRemoteInputs()!=null) act=a;
+    String title=String.valueOf(x.getCharSequence(Notification.EXTRA_TITLE));
+    if(isMissed(msg)||isMissed(title)){missed(app,isMissed(title)?msg.trim():name,n.when,act,x.getBoolean("android.isGroupConversation")); return;}
+    if(act!=null&&!x.getBoolean("android.isGroupConversation")) known.put(app+":"+name,act);
     if(act==null) note(app+": Reply বাটন পাওয়া যায়নি");
-    if(act==null||id.equals(seen.get(chat))||sent.contains(chat+"|"+msg)) return;
+    if(act==null||id.equals(seen.get(chat))||sent.contains(chat+"|"+msg)||sent.contains(app+"|"+msg)) return;
     seen.put(chat,id);
     SharedPreferences p=getSharedPreferences("auto",0);
     log(app+" • "+name+": "+msg);
@@ -54,6 +57,24 @@ public class ReplyService extends NotificationListenerService {
       });
     },at-now,java.util.concurrent.TimeUnit.MILLISECONDS);
   }
+  final Map<String,Notification.Action> known=new HashMap<>(); final Set<String> calls=new HashSet<>();
+  static boolean isMissed(String s){String t=s.toLowerCase(); return t.startsWith("missed ")||t.contains("missed call")||t.contains("missed voice")||t.contains("missed video")||t.contains("মিসড");}
+  void missed(String app,String name,long when,Notification.Action act,boolean group){
+    SharedPreferences p=getSharedPreferences("auto",0);
+    String who=app+":"+name, reply=p.getString("missed",MISSED);
+    if(!p.getBoolean("on",false)||group||reply.isEmpty()||!allowed(p.getString("only",""),name)||!calls.add(who+"|"+when)) return;
+    Notification.Action action=act!=null?act:known.get(who);
+    if(action==null){note("মিসড কল: "+name+"। আগের মেসেজ না থাকায় পাঠানো যায়নি"); return;}
+    queue.schedule(()->h.post(()->{
+      if(!p.getBoolean("on",false)) return;
+      Intent i=new Intent(); Bundle b=new Bundle();
+      for(RemoteInput r:action.getRemoteInputs()) b.putCharSequence(r.getResultKey(),reply);
+      RemoteInput.addResultsToIntent(action.getRemoteInputs(),i,b);
+      sent.add(app+"|"+reply);
+      try{action.actionIntent.send(this,0,i); note("মিসড কলের মেসেজ পাঠানো হয়েছে: "+name); log("↪ "+name+"-কে: "+reply);}catch(Exception e){note("পাঠানো যায়নি: "+e.getMessage());}
+    }),3,java.util.concurrent.TimeUnit.SECONDS);
+  }
+  static final String MISSED="এখন কল ধরতে পারছি না, মেসেজ দিন।";
   static final String BUSY="আমি এখন ব্যস্ত, পরে জানাচ্ছি।";
   static String own(String list,String msg){
     String m=msg.toLowerCase(), best=null; int len=0;
