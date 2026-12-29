@@ -8,13 +8,15 @@ public class AutoActivity extends Activity {
     {"Groq","https://api.groq.com/openai/v1/chat/completions","https://console.groq.com/keys"},
     {"OpenRouter","https://openrouter.ai/api/v1/chat/completions","https://openrouter.ai/keys"},
     {"DeepSeek","https://api.deepseek.com/chat/completions","https://platform.deepseek.com/api_keys"},
-    {"অন্য API","",""}}; Switch on,callCut; LinearLayout root; SharedPreferences p;
+    {"অন্য API","",""}}; Switch on; LinearLayout root; SharedPreferences p;
   public void onCreate(Bundle b){
     super.onCreate(b); p=getSharedPreferences("auto",0);
     root=new LinearLayout(this); root.setOrientation(1); root.setPadding(32,32,32,32);
     on=new Switch(this); on.setText("অটো রিপ্লাই চালু"); on.setChecked(p.getBoolean("on",false)); root.addView(on);
-    callCut=new Switch(this); callCut.setText("কল অটো কাটো"); callCut.setChecked(p.getBoolean("callCut",false)); root.addView(callCut);
-    callCut.setOnCheckedChangeListener((v,c)->p.edit().putBoolean("callCut",c).apply());
+    for(String app:new String[]{"WhatsApp","Messenger","Telegram","imo"}){
+      Switch c=new Switch(this); c.setText(app+" কল অটো কাটো"); c.setChecked(p.getBoolean("cut_"+app,p.getBoolean("callCut",false))); root.addView(c);
+      c.setOnCheckedChangeListener((v,on2)->p.edit().putBoolean("cut_"+app,on2).apply());
+    }
     cur=p.getInt("ai",0); sp=new Spinner(this); String[] names=new String[AI.length]; for(int i=0;i<AI.length;i++) names[i]=AI[i][0];
     sp.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,names)); sp.setSelection(cur); root.addView(sp);
     button("API Key নিন (ওয়েবসাইট)",()->{if(AI[cur][2].isEmpty()) Toast.makeText(this,"আপনার API-র সাইটে যান",0).show(); else startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(AI[cur][2])));});

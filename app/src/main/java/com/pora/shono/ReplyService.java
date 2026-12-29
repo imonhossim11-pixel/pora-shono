@@ -11,7 +11,7 @@ public class ReplyService extends NotificationListenerService {
     getSharedPreferences("auto",0).edit().putString("lastpkg",pkg).apply();
     if(app==null) return;
     Notification n=sb.getNotification(); Bundle x=n.extras;
-    if(getSharedPreferences("auto",0).getBoolean("callCut",false)&&cut(app,n,x)) return;
+    if(getSharedPreferences("auto",0).getBoolean("cut_"+app,getSharedPreferences("auto",0).getBoolean("callCut",false))&&cut(app,n,x)) return;
     if((n.flags&Notification.FLAG_GROUP_SUMMARY)!=0) return;
     CharSequence c=x.getCharSequence(Notification.EXTRA_TEXT); if(c==null) return;
     String chat=sb.getKey(), msg=c.toString(), name=String.valueOf(x.getCharSequence(Notification.EXTRA_TITLE)).replaceAll("\\s*\\(\\d+ [^)]*\\)","").trim(), id=n.when+":"+msg;

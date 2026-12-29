@@ -33,6 +33,8 @@ public class MainActivity extends Activity {
     });
     wake.run();
     setContentView(frame);
+    frame.setAlpha(0); frame.setScaleX(0.8f); frame.setScaleY(0.8f); frame.animate().alpha(1).scaleX(1).scaleY(1).setDuration(700);
+    if(b==null) Lock.welcome(this);
   }
   void drawer(Runnable wake){
     android.app.Dialog d=new android.app.Dialog(this);
@@ -44,6 +46,7 @@ public class MainActivity extends Activity {
     item(box,d,"🔊  শোনো",()->{tts.setLanguage(new Locale(Tr.CODES[to.getSelectedItemPosition()])); tts.speak(out.getText(),0,null,"a");});
     item(box,d,"📋  কপি করা লেখা শোনো",()->getWindow().getDecorView().postDelayed(this::readCopied,400));
     item(box,d,"🔵  ভাসমান বাটন",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+    item(box,d,"🔒  অ্যাপ লক",()->startActivity(new Intent(this,LockActivity.class)));
     item(box,d,"💬  অটো রিপ্লাই",()->startActivity(new Intent(this,AutoActivity.class)));
     item(box,d,"🎙  স্বাগত ভয়েস",()->startActivity(new Intent(this,VoiceActivity.class)));
     ScrollView sv=new ScrollView(this); sv.setBackgroundColor(0xff33363d); sv.addView(box);

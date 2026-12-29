@@ -7,6 +7,8 @@ public class ReaderService extends AccessibilityService {
   protected void onServiceConnected(){
     tts=new TextToSpeech(this,s->{}); wm=(WindowManager)getSystemService(WINDOW_SERVICE);
     bubble=new Bubble();
+    android.accessibilityservice.AccessibilityServiceInfo info=getServiceInfo(); info.eventTypes|=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED; setServiceInfo(info);
+    registerReceiver(new android.content.BroadcastReceiver(){public void onReceive(android.content.Context c,android.content.Intent i){Lock.unlocked="";}},new android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF));
     float d=getResources().getDisplayMetrics().density; int size=(int)(58*d);
     WindowManager.LayoutParams p=new WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,-3);
     p.gravity=Gravity.TOP|Gravity.LEFT; p.x=0; p.y=300;
@@ -121,7 +123,20 @@ public class ReaderService extends AccessibilityService {
     if(t!=null&&t.length()>0&&r.contains(x,y)&&n.isVisibleToUser()&&a<area){best=t.toString(); node=n; area=a;}
     for(int i=0;i<n.getChildCount();i++) find(n.getChild(i),x,y);
   }
-  public void onAccessibilityEvent(AccessibilityEvent e){}
+  public void onAccessibilityEvent(AccessibilityEvent e){
+    if(e.getEventType()!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED||e.getPackageName()==null) return;
+    String pkg=e.getPackageName().toString();
+    if(pkg.equals(getPackageName())) return;
+    String ime=android.provider.Settings.Secure.getString(getContentResolver(),"default_input_method");
+    if(ime!=null&&ime.startsWith(pkg+"/")) return;
+    android.content.Intent home=new android.content.Intent("android.intent.action.MAIN").addCategory("android.intent.category.HOME");
+    android.content.pm.ResolveInfo h=getPackageManager().resolveActivity(home,0);
+    boolean isHome=h!=null&&pkg.equals(h.activityInfo.packageName);
+    if(!isHome&&getPackageManager().getLaunchIntentForPackage(pkg)==null) return;
+    if(!pkg.equals(Lock.unlocked)) Lock.unlocked="";
+    if(!pkg.equals(Lock.unlocked)&&!Lock.prefs(this).getString("pin","").isEmpty()&&Lock.prefs(this).getStringSet("apps",new HashSet<>()).contains(pkg))
+      startActivity(new android.content.Intent(this,LockScreen.class).putExtra("pkg",pkg).addFlags(0x10008000));
+  }
   public void onInterrupt(){if(tts!=null) tts.stop();}
   public void onDestroy(){if(bubble!=null){wm.removeView(bubble); wm.removeView(mark);} if(tts!=null) tts.shutdown(); super.onDestroy();}
 }
