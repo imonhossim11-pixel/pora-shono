@@ -26,6 +26,7 @@ public class ReplyService extends NotificationListenerService {
     seen.put(chat,id);
     SharedPreferences p=getSharedPreferences("auto",0);
     log(app+" • "+name+": "+msg);
+    if(blocked(app+":"+name)){note("উপেক্ষা তালিকায়: "+name); return;}
     if(!p.getBoolean("on",false)){note("মেসেজ পেয়েছি, কিন্তু অটো রিপ্লাই সুইচ বন্ধ"); return;}
     if(x.getBoolean("android.isGroupConversation")){note("গ্রুপ মেসেজ, উত্তর দেওয়া হয়নি"); return;}
     if(!allowed(p.getString("only",""),name)){note("তালিকায় নেই: "+name); return;}
@@ -63,7 +64,9 @@ public class ReplyService extends NotificationListenerService {
   void missed(String app,String name,long when,Notification.Action act,boolean group){
     SharedPreferences p=getSharedPreferences("auto",0);
     String who=app+":"+name, reply=p.getString("missed",MISSED);
-    if(!p.getBoolean("on",false)||group||reply.isEmpty()||!allowed(p.getString("only",""),name)||!calls.add(who+"|"+when)) return;
+    if(!p.getBoolean("on",false)||group||!allowed(p.getString("only",""),name)||!calls.add(who+"|"+when)) return;
+    countCall(who); if(reply.isEmpty()) return;
+    if(blocked(who)) return;
     Notification.Action action=act!=null?act:known.get(who);
     if(action==null){note("মিসড কল: "+name+"। আগের মেসেজ না থাকায় পাঠানো যায়নি"); return;}
     queue.schedule(()->h.post(()->{
@@ -88,6 +91,18 @@ public class ReplyService extends NotificationListenerService {
     try{no.send(); note(app+" কল কাটার চেষ্টা করা হয়েছে: "+name); log("✖ কল: "+app+" • "+name);}catch(Exception e){note("কল কাটা যায়নি: "+e.getMessage()); return true;}
     missed(app,name,System.currentTimeMillis()/60000,null,false);
     return true;
+  }
+  final Map<String,List<Long>> rings=new HashMap<>();
+  boolean blocked(String who){return ("\n"+getSharedPreferences("auto",0).getString("blocked","")).contains("\n"+who+"\n");}
+  void countCall(String who){
+    long now=SystemClock.elapsedRealtime(); List<Long> l=rings.get(who); if(l==null){l=new ArrayList<>(); rings.put(who,l);}
+    while(!l.isEmpty()&&now-l.get(0)>600000) l.remove(0);
+    if(!l.isEmpty()&&now-l.get(l.size()-1)<20000) return;
+    l.add(now);
+    if(l.size()>=3&&!blocked(who)){
+      SharedPreferences p=getSharedPreferences("auto",0);
+      p.edit().putString("blocked",p.getString("blocked","")+who+"\n").apply(); l.clear(); log("⛔ উপেক্ষা তালিকায়: "+who);
+    }
   }
   static final String BUSY="আমি এখন ব্যস্ত, পরে জানাচ্ছি।";
   static String own(String list,String msg){

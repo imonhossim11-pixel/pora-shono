@@ -36,11 +36,19 @@ public class AutoActivity extends Activity {
     });
     button("সেভ করুন",()->{save(); Toast.makeText(this,"সেভ হয়েছে",0).show();});
     button("নোটিফিকেশন অনুমতি দিন",()->startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+    button("উপেক্ষা তালিকা / আনব্লক",this::unblock);
     status=new TextView(this); status.setTextSize(16); status.setTextColor(0xffc62828); root.addView(status,0); onResume();
     button("অবস্থা রিফ্রেশ",this::onResume);
     button("তালিকা মুছুন",()->{p.edit().remove("log").apply(); onResume();});
     history=new TextView(this); history.setTextSize(15); root.addView(history); onResume();
     ScrollView s=new ScrollView(this); s.setFitsSystemWindows(true); s.addView(root); setContentView(s);
+  }
+  void unblock(){
+    String all=p.getString("blocked","");
+    if(all.isEmpty()){Toast.makeText(this,"তালিকা খালি",0).show(); return;}
+    String[] names=all.split("\n");
+    new android.app.AlertDialog.Builder(this).setTitle("যাকে আনব্লক করবেন তাকে চাপুন")
+      .setItems(names,(dlg,i)->p.edit().putString("blocked",("\n"+p.getString("blocked","")).replace("\n"+names[i]+"\n","\n").substring(1)).apply()).show();
   }
   EditText field(String label,String k,String def){TextView t=new TextView(this); t.setText(label); root.addView(t); EditText e=new EditText(this); e.setText(p.getString(k,def)); root.addView(e); return e;}
   void button(String t,Runnable r){Button b=new Button(this); b.setText(t); b.setOnClickListener(v->r.run()); root.addView(b);}
