@@ -17,11 +17,35 @@ public class MainActivity extends Activity {
     row.addView(btn("➤ অনুবাদ",this::go),w()); root.addView(row);
     out=new TextView(this); out.setTextSize(20); out.setTextColor(-1); out.setBackgroundColor(0xff5b4be1); out.setPadding(24,24,24,24); out.setTextIsSelectable(true);
     ScrollView sv=new ScrollView(this); sv.addView(out); root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
-    root.addView(btn("🔊 শোনো",()->{tts.setLanguage(new Locale(Tr.CODES[to.getSelectedItemPosition()])); tts.speak(out.getText(),0,null,"a");}));
-    root.addView(btn("ভাসমান বাটন চালু করুন",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
-    root.addView(btn("অটো রিপ্লাই",()->startActivity(new Intent(this,AutoActivity.class))));
-    root.addView(btn("🎙 স্বাগত ভয়েস",()->startActivity(new Intent(this,VoiceActivity.class))));
-    setContentView(root);
+    android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
+    frame.addView(root,new android.widget.FrameLayout.LayoutParams(-1,-1));
+    Button dot=new Button(this); dot.setText("⋮"); dot.setTextSize(28); dot.setTextColor(-1);
+    android.graphics.drawable.GradientDrawable round=new android.graphics.drawable.GradientDrawable();
+    round.setShape(android.graphics.drawable.GradientDrawable.OVAL); round.setColor(0xff5b4be1); dot.setBackground(round);
+    int size=(int)(60*getResources().getDisplayMetrics().density);
+    android.widget.FrameLayout.LayoutParams at=new android.widget.FrameLayout.LayoutParams(size,size,Gravity.BOTTOM|Gravity.END);
+    at.setMargins(0,0,size/3,size/3); frame.addView(dot,at);
+    Runnable fade=()->dot.animate().alpha(0.3f).setDuration(400);
+    Runnable wake=()->{dot.removeCallbacks(fade); dot.animate().cancel(); dot.setAlpha(1f); dot.postDelayed(fade,5000);};
+    dot.setOnClickListener(v->{
+      dot.removeCallbacks(fade); dot.animate().cancel(); dot.setAlpha(1f);
+      PopupMenu m=new PopupMenu(this,dot);
+      String[] items={"🔊 শোনো","ভাসমান বাটন চালু করুন","অটো রিপ্লাই","🎙 স্বাগত ভয়েস"};
+      for(int i=0;i<items.length;i++) m.getMenu().add(0,i,i,items[i]);
+      m.setOnMenuItemClickListener(x->{
+        switch(x.getItemId()){
+          case 0: tts.setLanguage(new Locale(Tr.CODES[to.getSelectedItemPosition()])); tts.speak(out.getText(),0,null,"a"); break;
+          case 1: startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); break;
+          case 2: startActivity(new Intent(this,AutoActivity.class)); break;
+          case 3: startActivity(new Intent(this,VoiceActivity.class)); break;
+        }
+        return true;
+      });
+      m.setOnDismissListener(x->wake.run());
+      m.show();
+    });
+    wake.run();
+    setContentView(frame);
   }
   void go(){
     String t=in.getText().toString().trim(); if(t.isEmpty()) return;
