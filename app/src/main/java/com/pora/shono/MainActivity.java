@@ -52,6 +52,7 @@ public class MainActivity extends Activity {
     int i=to.getSelectedItemPosition(); prefs().edit().putInt("to",i).apply(); out.setText("…");
     new Thread(()->{String r; try{r=Tr.translate(t,Tr.CODES[i]);}catch(Exception e){r="অনুবাদ হয়নি, ইন্টারনেট দেখুন";} String f=r; runOnUiThread(()->out.setText(f));}).start();
   }
+  protected void onResume(){super.onResume(); to.setSelection(prefs().getInt("to",0));}
   protected void onPause(){super.onPause(); prefs().edit().putInt("to",to.getSelectedItemPosition()).apply();}
   protected void onActivityResult(int q,int r,Intent d){super.onActivityResult(q,r,d); if(r==RESULT_OK&&d!=null){ArrayList<String> l=d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS); if(l!=null&&!l.isEmpty()) in.setText(l.get(0));}}
   SharedPreferences prefs(){return getSharedPreferences("p",0);}

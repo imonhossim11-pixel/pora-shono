@@ -11,9 +11,10 @@ public class ReaderService extends AccessibilityService {
     WindowManager.LayoutParams p=new WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,-3);
     p.gravity=Gravity.TOP|Gravity.LEFT; p.x=0; p.y=300;
     bubble.setOnTouchListener(new View.OnTouchListener(){
-      float x,y; int px,py; boolean moved;
+      float x,y; int px,py; boolean moved,faded;
+      final Runnable fade=()->bubble.animate().alpha(0.15f).setDuration(400);
       public boolean onTouch(View v,MotionEvent e){
-        if(e.getAction()==0){cancel(); x=e.getRawX(); y=e.getRawY(); px=p.x; py=p.y; moved=false;}
+        if(e.getAction()==0){bubble.setTag(1); handler.removeCallbacks(fade); faded=bubble.getAlpha()<0.9f; bubble.animate().cancel(); bubble.setAlpha(1f); cancel(); x=e.getRawX(); y=e.getRawY(); px=p.x; py=p.y; moved=false;}
         else if(e.getAction()==2){
           if(Math.hypot(e.getRawX()-x,e.getRawY()-y)>10*d) moved=true;
           if(moved){p.x=px+(int)(e.getRawX()-x); p.y=py+(int)(e.getRawY()-y); wm.updateViewLayout(v,p);}
@@ -23,9 +24,16 @@ public class ReaderService extends AccessibilityService {
           else if(p.x+size>w-12*d){p.x=w-size; wm.updateViewLayout(v,p);}
           else {bubble.load(true); handler.postDelayed(pending=()->{int[] l=new int[2]; v.getLocationOnScreen(l); bubble.load(false); read(l[0]+size/2,l[1]+size/2);},2000);}
         }
+        if(e.getAction()==1&&!moved&&!faded){
+          android.content.SharedPreferences s=getSharedPreferences("p",0); int to=s.getInt("to",0)==0?1:0;
+          s.edit().putInt("to",to).apply(); bubble.invalidate();
+          Toast.makeText(ReaderService.this,to==0?"এখন বাংলায় শোনাবে":"এখন English-এ শোনাবে",0).show();
+        }
+        if(e.getAction()==1||e.getAction()==3) handler.postDelayed(fade,3000);
         return true;
       }
     });
+    handler.postDelayed(()->{if(bubble.getTag()==null) bubble.animate().alpha(0.15f).setDuration(400);},3000);
     mark=new Mark();
     WindowManager.LayoutParams q=new WindowManager.LayoutParams(-1,-1,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN|WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,-3);
     wm.addView(mark,q); wm.addView(bubble,p);
@@ -38,7 +46,7 @@ public class ReaderService extends AccessibilityService {
     protected void onDraw(Canvas c){
       float m=getWidth()/2f, line=m/9;
       paint.setStyle(Paint.Style.FILL); paint.setColor(0xee5b4be1); c.drawCircle(m,m,m-line,paint);
-      paint.setColor(-1); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(m); paint.setFakeBoldText(true); c.drawText("F",m,m+m*0.36f,paint);
+      paint.setColor(-1); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(m); paint.setFakeBoldText(true); String lab=new String[]{"বাং","EN","हि"}[getSharedPreferences("p",0).getInt("to",0)]; paint.setTextSize(m*0.7f); c.drawText(lab,m,m+m*0.25f,paint);
       paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(line);
       if(!busy){c.drawCircle(m,m,m-line,paint); return;}
       paint.setColor(0xffffc857);
@@ -73,6 +81,7 @@ public class ReaderService extends AccessibilityService {
         String out=say, l=lang; int n=i;
         handler.post(()->{
           if(mine!=turn) return;
+          parts.set(n,out);
           if(tts.setLanguage(new Locale(l))<0) Toast.makeText(this,"এই ভাষার ভয়েস ডাউনলোড করুন",1).show();
           tts.speak(out,TextToSpeech.QUEUE_ADD,null,mine+":"+n);
         });
