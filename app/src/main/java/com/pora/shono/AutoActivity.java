@@ -1,6 +1,7 @@
 package com.pora.shono;
 import android.app.Activity; import android.content.*; import android.os.Bundle; import android.provider.Settings; import android.widget.*;
 public class AutoActivity extends Activity {
+  final java.util.Map<String,EditText> more=new java.util.HashMap<>();
   TextView status,history; EditText me; EditText url,key,model,rule,only,own,fallback,missed; Spinner sp; int cur;
   static final String[][] AI={
     {"Google Gemini","https://generativelanguage.googleapis.com/v1beta/openai/chat/completions","https://aistudio.google.com/apikey"},
@@ -21,7 +22,10 @@ public class AutoActivity extends Activity {
     sp.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,names)); sp.setSelection(cur); root.addView(sp);
     button("API Key নিন (ওয়েবসাইট)",()->{if(AI[cur][2].isEmpty()) Toast.makeText(this,"আপনার API-র সাইটে যান",0).show(); else startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(AI[cur][2])));});
     url=field("API URL (OpenAI-compatible)","url","https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
-    key=field("API Key","key",""); key.setInputType(129);
+    key=field("API Key ১","key",""); key.setInputType(129);
+    for(String slot:new String[]{"key2","key3"}){
+      EditText k=field(slot.equals("key2")?"API Key ২ (১ নম্বর শেষ হলে)":"API Key ৩ (২ নম্বর শেষ হলে)",slot,""); k.setInputType(129); more.put(slot,k);
+    }
     model=field("Model-এর নাম","model","");
     rule=field("AI কীভাবে উত্তর দেবে (নির্দেশ)","rule","ভদ্রভাবে বাংলায় ছোট উত্তর দাও।");
     own=field("নিজের উত্তর: প্রতি লাইনে একটি, যেমন  দাম=দাম ৫০০ টাকা","own","");
@@ -54,7 +58,7 @@ public class AutoActivity extends Activity {
   }
   EditText field(String label,String k,String def){TextView t=new TextView(this); t.setText(label); root.addView(t); EditText e=new EditText(this); e.setText(p.getString(k,def)); root.addView(e); return e;}
   void button(String t,Runnable r){Button b=new Button(this); b.setText(t); b.setOnClickListener(v->r.run()); root.addView(b);}
-  void save(){p.edit().putBoolean("on",on.isChecked()).putString("url",url.getText().toString().trim()).putString("key",key.getText().toString().trim()).putString("model",model.getText().toString().trim()).putString("me",me.getText().toString().trim()).putString("rule",rule.getText().toString()).putString("only",only.getText().toString()).putString("own",own.getText().toString()).putString("missed",missed.getText().toString().trim()).putString("fallback",fallback.getText().toString().trim()).putInt("ai",cur)
+  void save(){for(String slot:more.keySet()) p.edit().putString(slot,more.get(slot).getText().toString().trim()).apply(); p.edit().putBoolean("on",on.isChecked()).putString("url",url.getText().toString().trim()).putString("key",key.getText().toString().trim()).putString("model",model.getText().toString().trim()).putString("me",me.getText().toString().trim()).putString("rule",rule.getText().toString()).putString("only",only.getText().toString()).putString("own",own.getText().toString()).putString("missed",missed.getText().toString().trim()).putString("fallback",fallback.getText().toString().trim()).putInt("ai",cur)
     .putString("url_"+cur,url.getText().toString().trim()).putString("key_"+cur,key.getText().toString().trim()).putString("model_"+cur,model.getText().toString().trim()).apply();}
   protected void onResume(){super.onResume(); if(history!=null) history.setText("কে কী মেসেজ দিয়েছে:\n\n"+p.getString("log","")); if(status!=null) status.setText("অবস্থা: "+p.getString("status","নোটিফিকেশন অনুমতি এখনো সংযুক্ত হয়নি")+"\nশেষ নোটিফিকেশন: "+p.getString("lastpkg","কিছু আসেনি"));}
   protected void onPause(){super.onPause(); save();}

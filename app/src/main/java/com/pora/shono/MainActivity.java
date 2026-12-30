@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
     item(box,d,"📋  কপি করা লেখা শোনো",()->getWindow().getDecorView().postDelayed(this::readCopied,400));
     item(box,d,"🔵  ভাসমান বাটন",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
     item(box,d,"🔒  অ্যাপ লক",()->startActivity(new Intent(this,LockActivity.class)));
-    item(box,d,"⬆️  আপডেট",this::update);
+    item(box,d,"⬆️  আপডেট",()->update(true));
     item(box,d,"💬  অটো রিপ্লাই",()->startActivity(new Intent(this,AutoActivity.class)));
     item(box,d,"🎙  স্বাগত ভয়েস",()->startActivity(new Intent(this,VoiceActivity.class)));
     ScrollView sv=new ScrollView(this); sv.setBackgroundColor(0xff33363d); sv.addView(box);
@@ -64,8 +64,15 @@ public class MainActivity extends Activity {
     String text=t.toString(); tts.setLanguage(new Locale(Tr.detect(text)));
     tts.speak(text.substring(0,Math.min(text.length(),3900)),0,null,"c");
   }
-  void update(){
-    Toast.makeText(this,"আপডেট খোঁজা হচ্ছে…",0).show();
+  android.app.AlertDialog force;
+  void block(String url){
+    if(force!=null&&force.isShowing()) force.dismiss();
+    force=new android.app.AlertDialog.Builder(this).setCancelable(false).setTitle("আপডেট করুন")
+      .setMessage("নতুন ভার্সন এসেছে। আপডেট না করা পর্যন্ত অ্যাপ চলবে না।").setPositiveButton("আপডেট",null).show();
+    force.getButton(-1).setOnClickListener(v->startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url))));
+  }
+  void update(boolean manual){
+    if(manual) Toast.makeText(this,"আপডেট খোঁজা হচ্ছে…",0).show();
     new Thread(()->{
       try{
         java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://api.github.com/repos/imonhossim11-pixel/pora-shono/releases/latest").openConnection();
@@ -77,12 +84,11 @@ public class MainActivity extends Activity {
         int mine=getPackageManager().getPackageInfo(getPackageName(),0).versionCode;
         runOnUiThread(()->{
           if(isFinishing()) return;
-          android.app.AlertDialog.Builder a=new android.app.AlertDialog.Builder(this);
-          if(latest>mine) a.setMessage("নতুন ভার্সন v"+latest+" এসেছে").setPositiveButton("ডাউনলোড",(x,i)->startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url))));
-          else a.setMessage("আপনার অ্যাপ নতুনই আছে (v"+mine+")");
-          a.show();
+          getSharedPreferences("up",0).edit().putInt("latest",latest).putString("url",url).apply();
+          if(latest>mine) block(url);
+          else if(manual) Toast.makeText(this,"আপনার অ্যাপ নতুনই আছে (v"+mine+")",1).show();
         });
-      }catch(Exception e){runOnUiThread(()->Toast.makeText(this,"আপডেট দেখা যায়নি। নেট চেক করুন",1).show());}
+      }catch(Exception e){if(manual) runOnUiThread(()->Toast.makeText(this,"আপডেট দেখা যায়নি। নেট চেক করুন",1).show());}
     }).start();
   }
   void item(LinearLayout box,android.app.Dialog d,String text,Runnable r){
@@ -95,7 +101,7 @@ public class MainActivity extends Activity {
     int i=to.getSelectedItemPosition(); prefs().edit().putInt("to",i).apply(); out.setText("…");
     new Thread(()->{String r; try{r=Tr.translate(t,Tr.CODES[i]);}catch(Exception e){r="অনুবাদ হয়নি, ইন্টারনেট দেখুন";} String f=r; runOnUiThread(()->out.setText(f));}).start();
   }
-  protected void onResume(){super.onResume(); to.setSelection(prefs().getInt("to",0));}
+  protected void onResume(){super.onResume(); if(Lock.mustUpdate(this)) block(getSharedPreferences("up",0).getString("url","")); update(false); to.setSelection(prefs().getInt("to",0));}
   protected void onPause(){super.onPause(); prefs().edit().putInt("to",to.getSelectedItemPosition()).apply();}
   protected void onActivityResult(int q,int r,Intent d){super.onActivityResult(q,r,d); if(r==RESULT_OK&&d!=null){ArrayList<String> l=d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS); if(l!=null&&!l.isEmpty()) in.setText(l.get(0));}}
   SharedPreferences prefs(){return getSharedPreferences("p",0);}

@@ -24,21 +24,7 @@ public class LockActivity extends Activity {
       a.add("com.android.settings"); Lock.prefs(this).edit().putStringSet("apps",a).apply(); show();
       startActivity(new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN,admin));
     });
-    button(Lock.hasVip(this)?"ভিআইপি":"ভিআইপি কোড সেট করুন",()->{
-      EditText v=new EditText(this); v.setHint(Lock.hasVip(this)?"ভিআইপি কোড দিন":"নতুন ভিআইপি কোড (কমপক্ষে ৪ সংখ্যা)"); v.setInputType(18);
-      new android.app.AlertDialog.Builder(this).setTitle("ভিআইপি").setView(v)
-        .setPositiveButton(Lock.hasVip(this)?"সুরক্ষা বন্ধ করুন":"সেট করুন",(d,i)->{
-          String code=v.getText().toString();
-          if(!Lock.hasVip(this)){
-            if(code.length()<4){Toast.makeText(this,"৪ সংখ্যার কম না",0).show(); return;}
-            Lock.setVip(this,code); Toast.makeText(this,"ভিআইপি কোড সেট হলো",0).show();
-          } else if(Lock.checkVip(this,code)){
-            ((DevicePolicyManager)getSystemService(DEVICE_POLICY_SERVICE)).removeActiveAdmin(admin);
-            Lock.prefs(this).edit().remove("apps").apply();
-            Toast.makeText(this,"ভিআইপি কোড মিলেছে, সুরক্ষা ও লক তালিকা পুরো বন্ধ হয়েছে",0).show();
-          } else Toast.makeText(this,"ভুল কোড",0).show();
-        }).setNegativeButton("বাতিল",null).show();
-    });
+    button("আনইনস্টল সুরক্ষা বন্ধ",()->{((DevicePolicyManager)getSystemService(DEVICE_POLICY_SERVICE)).removeActiveAdmin(admin); Toast.makeText(this,"বন্ধ হয়েছে",0).show();});
     button("লকের জন্য Accessibility চালু করুন",()->startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
     Set<String> locked=new HashSet<>(Lock.prefs(this).getStringSet("apps",new HashSet<>()));
     Set<String> done=new HashSet<>(); done.add(getPackageName());

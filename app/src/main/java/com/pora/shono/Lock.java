@@ -7,9 +7,9 @@ class Lock {
     try{return Arrays.toString(java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes("UTF-8")));}catch(Exception e){throw new RuntimeException(e);}
   }
   static boolean check(Context c,String pin){return hash(pin).equals(prefs(c).getString("pin",""));}
-  static boolean hasVip(Context c){return !prefs(c).getString("vip","").isEmpty();}
-  static boolean checkVip(Context c,String code){return !code.isEmpty()&&hash(code).equals(prefs(c).getString("vip",""));}
-  static void setVip(Context c,String code){prefs(c).edit().putString("vip",hash(code)).apply();}
+  static boolean mustUpdate(Context c){
+    try{return c.getSharedPreferences("up",0).getInt("latest",0)>c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode;}catch(Exception e){return false;}
+  }
   static void welcome(Context c){
     TextToSpeech[] t=new TextToSpeech[1];
     t[0]=new TextToSpeech(c.getApplicationContext(),s->{if(s==0){t[0].setLanguage(new Locale("bn")); t[0].speak("পড়া শোনো অ্যাপে আপনাকে স্বাগতম",0,null,"w");}});

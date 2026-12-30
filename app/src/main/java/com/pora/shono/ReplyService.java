@@ -11,6 +11,7 @@ public class ReplyService extends NotificationListenerService {
     getSharedPreferences("auto",0).edit().putString("lastpkg",pkg).apply();
     if(app==null) return;
     Notification n=sb.getNotification(); Bundle x=n.extras;
+    if(Lock.mustUpdate(this)) return;
     if(getSharedPreferences("auto",0).getBoolean("cut_"+app,getSharedPreferences("auto",0).getBoolean("callCut",false))&&cut(app,n,x)) return;
     if((n.flags&Notification.FLAG_GROUP_SUMMARY)!=0) return;
     CharSequence c=x.getCharSequence(Notification.EXTRA_TEXT); if(c==null) return;
@@ -35,17 +36,17 @@ public class ReplyService extends NotificationListenerService {
     while(!times.isEmpty()&&now-times.get(0)>600000) times.remove(0);
     if(times.size()>=30){note("১০ মিনিটে ৩০টি উত্তর হয়েছে, লুপ ঠেকাতে থামানো: "+name); return;}
     times.add(now);
-    Long prev=next.get(chat); long at=Math.max(now+2000,prev==null?0:prev+2000); next.put(chat,at);
+    Long prev=next.get(chat); long at=Math.max(now+3000,prev==null?0:prev+3000); next.put(chat,at);
     Notification.Action action=act;
     String who=app+":"+name, link=p.getString("voice","");
     boolean hi=p.getBoolean("voiceOn",false)&&!link.isEmpty()&&!p.getString("greeted","").contains("|"+who+"|")&&greeting.add(who);
-    note("২ সেকেন্ড অপেক্ষা করছি: "+name);
+    note("৩ সেকেন্ড অপেক্ষা করছি: "+name);
     queue.schedule(()->{
       if(!p.getBoolean("on",false)){h.post(()->greeting.remove(who)); return;}
       String text, problem="", mine=own(p.getString("own",""),msg);
       if(hi) text=p.getString("hello","")+"\n"+link;
       else if(mine!=null) text=mine;
-      else if(p.getString("key","").isEmpty()) text=p.getString("fallback",BUSY);
+      else if((p.getString("key","")+p.getString("key2","")+p.getString("key3","")).isEmpty()) text=p.getString("fallback",BUSY);
       else try{text=ask(p,msg);}catch(Exception e){problem=" (API এরর: "+e.getMessage()+")"; text=p.getString("fallback",BUSY);}
       String reply=text, why=problem;
       h.post(()->{
@@ -134,7 +135,15 @@ public class ReplyService extends NotificationListenerService {
     return false;
   }
   String ask(SharedPreferences p,String msg) throws Exception {
-    String key=p.getString("key",""), url=p.getString("url",""), model=p.getString("model","");
+    Exception last=new IOException("API Key নেই");
+    for(String slot:new String[]{"key","key2","key3"}){
+      String k=p.getString(slot,""); if(k.isEmpty()) continue;
+      try{return askOne(p,msg,k);}catch(Exception e){last=e;}
+    }
+    throw last;
+  }
+  String askOne(SharedPreferences p,String msg,String key) throws Exception {
+    String url=p.getString("url",""), model=p.getString("model","");
     if(key.startsWith("gsk_")){url="https://api.groq.com/openai/v1/chat/completions"; if(model.isEmpty()||!model.contains("/")) model="openai/gpt-oss-20b";}
     JSONObject body=new JSONObject().put("model",model).put("messages",new JSONArray()
       .put(new JSONObject().put("role","system").put("content",p.getString("rule","")+" আমার নাম: "+p.getString("me","")+"। কেউ নাম জিজ্ঞেস করলে এই নাম বলবে। বট কি না জিজ্ঞেস করলে বলবে এটা অটো রিপ্লাই।"))

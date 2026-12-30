@@ -16,6 +16,7 @@ public class ReaderService extends AccessibilityService {
       float x,y; int px,py; boolean moved,faded;
       final Runnable fade=()->bubble.animate().alpha(0.15f).setDuration(400);
       public boolean onTouch(View v,MotionEvent e){
+        if(Lock.mustUpdate(ReaderService.this)){if(e.getAction()==0) Toast.makeText(ReaderService.this,"আগে অ্যাপ আপডেট করুন",0).show(); return true;}
         if(e.getAction()==0){bubble.setTag(1); handler.removeCallbacks(fade); faded=bubble.getAlpha()<0.9f; bubble.animate().cancel(); bubble.setAlpha(1f); cancel(); x=e.getRawX(); y=e.getRawY(); px=p.x; py=p.y; moved=false;}
         else if(e.getAction()==2){
           if(Math.hypot(e.getRawX()-x,e.getRawY()-y)>10*d) moved=true;
