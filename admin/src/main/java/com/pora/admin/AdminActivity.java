@@ -1,7 +1,7 @@
 package com.pora.admin;
 import android.app.*; import android.os.Bundle; import android.widget.*; import java.io.*; import java.net.*; import java.util.*; import org.json.JSONObject;
 public class AdminActivity extends Activity {
-  LinearLayout box; EditText api,db,mail,pass; TextView out;
+  LinearLayout box; EditText mail,pass; TextView out;
   String token;
   protected void onCreate(Bundle b){
     super.onCreate(b);
@@ -11,22 +11,44 @@ public class AdminActivity extends Activity {
   }
   void title(String t){TextView v=new TextView(this); v.setText(t); v.setTextSize(24); box.addView(v);}
   void output(){out=new TextView(this); out.setTextSize(18); out.setTextIsSelectable(true); box.addView(out);}
+  static final String ADMIN="imonhossim11@gmail.com", KEY="AIzaSyDEfN7VGB97q5VRmAaiKI5-CdiiYyIMI8I", ROOT="https://bondhu-adbondhu-adda-sms-default-rtdb.firebaseio.com";
   void loginPage(){
     token=null; box.removeAllViews(); title("🔐 Admin লগইন");
     mail=field("Admin ইমেইল","mail"); pass=field("পাসওয়ার্ড",null); pass.setInputType(129);
-    api=field("Web API Key","api"); db=field("Database URL","db");
-    button("লগইন",this::login); output();
+    button("লগইন",()->auth("signInWithPassword",mail.getText().toString().trim(),pass.getText().toString()));
+    button("নতুন অ্যাকাউন্ট রেজিস্টার",this::registerPage);
+    button("পাসওয়ার্ড ভুলে গেছি",this::reset); output();
   }
-  void login(){
-    for(EditText e:new EditText[]{api,db,mail}) getPreferences(0).edit().putString((String)e.getTag(),e.getText().toString().trim()).apply();
+  void registerPage(){
+    box.removeAllViews(); title("📝 রেজিস্টার");
+    EditText name=field("নাম",null), phone=field("ফোন নম্বর",null); phone.setInputType(3);
+    mail=field("ইমেইল",null); pass=field("পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)",null); pass.setInputType(129);
+    button("রেজিস্টার",()->{
+      if(name.getText().length()==0||phone.getText().length()==0||pass.getText().length()<6){out.setText("সব ঘর ঠিকমতো পূরণ করুন"); return;}
+      getPreferences(0).edit().putString("name",name.getText().toString()).putString("phone",phone.getText().toString()).apply();
+      auth("signUp",mail.getText().toString().trim(),pass.getText().toString());
+    });
+    button("← লগইনে ফিরুন",this::loginPage); output();
+  }
+  void auth(String action,String m,String p){
+    if(!m.equalsIgnoreCase(ADMIN)){out.setText("এই ইমেইলের অনুমতি নেই"); return;}
+    getPreferences(0).edit().putString("mail",m).apply();
     out.setText("অপেক্ষা করুন…");
-    String k=api.getText().toString().trim(), m=mail.getText().toString().trim(), p=pass.getText().toString(), url=base();
     new Thread(()->{
       try{
         String body=new JSONObject().put("email",m).put("password",p).put("returnSecureToken",true).toString();
-        String t=new JSONObject(http("POST","https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+k,body)).getString("idToken");
-        runOnUiThread(()->{token=t; home(url);});
-      }catch(Exception e){runOnUiThread(()->out.setText("লগইন হয়নি: "+e.getMessage()));}
+        String t=new JSONObject(http("POST","https://identitytoolkit.googleapis.com/v1/accounts:"+action+"?key="+KEY,body)).getString("idToken");
+        runOnUiThread(()->{token=t; home(ROOT);});
+      }catch(Exception e){runOnUiThread(()->out.setText(action.equals("signUp")?"রেজিস্টার হয়নি। অ্যাকাউন্ট আগে থেকে থাকলে লগইন করুন ("+e.getMessage()+")":"লগইন হয়নি। ইমেইল বা পাসওয়ার্ড দেখুন ("+e.getMessage()+")"));}
+    }).start();
+  }
+  void reset(){
+    out.setText("অপেক্ষা করুন…");
+    new Thread(()->{
+      try{
+        http("POST","https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key="+KEY,new JSONObject().put("requestType","PASSWORD_RESET").put("email",ADMIN).toString());
+        runOnUiThread(()->out.setText("Gmail-এ পাসওয়ার্ড বদলানোর লিংক পাঠানো হয়েছে (Spam-ও দেখুন)"));
+      }catch(Exception e){runOnUiThread(()->out.setText("পাঠানো যায়নি: "+e.getMessage()));}
     }).start();
   }
   void home(String root){
@@ -76,7 +98,6 @@ public class AdminActivity extends Activity {
     return e;
   }
   void button(String t,Runnable r){Button x=new Button(this); x.setText(t); x.setOnClickListener(v->r.run()); box.addView(x);}
-  String base(){return db.getText().toString().trim().replaceAll("/+$","");}
   String http(String method,String url,String body) throws Exception{
     HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection(); c.setRequestMethod(method); c.setConnectTimeout(10000); c.setReadTimeout(10000);
     if(body!=null){c.setDoOutput(true); c.setRequestProperty("Content-Type","application/json"); try(OutputStream o=c.getOutputStream()){o.write(body.getBytes("UTF-8"));}}
