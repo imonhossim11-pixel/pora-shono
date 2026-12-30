@@ -45,10 +45,11 @@ public class ReplyService extends NotificationListenerService {
       if(!p.getBoolean("on",false)){h.post(()->greeting.remove(who)); return;}
       String text, problem="", mine=own(p.getString("own",""),msg);
       if(hi) text=p.getString("hello","")+"\n"+link;
-      else if((msg.startsWith("🎤")||msg.toLowerCase().contains("voice message"))&&!link.isEmpty()) text=link;
+      else if(isVoice(msg)&&p.getBoolean("voiceReply",true)&&!link.isEmpty()) text=link;
       else if(mine!=null) text=mine;
       else if((p.getString("key","")+p.getString("key2","")+p.getString("key3","")).isEmpty()) text=p.getString("fallback",BUSY);
       else try{text=ask(p,msg);}catch(Exception e){problem=" (API এরর: "+e.getMessage()+")"; text=p.getString("fallback",BUSY);}
+      if(p.getBoolean("voiceAll",false)&&!link.isEmpty()&&!text.contains(link)) text+="\n"+link;
       String reply=text, why=problem;
       h.post(()->{
         greeting.remove(who);
@@ -62,6 +63,7 @@ public class ReplyService extends NotificationListenerService {
     },at-now,java.util.concurrent.TimeUnit.MILLISECONDS);
   }
   final Map<String,Notification.Action> known=new HashMap<>(); final Set<String> calls=new HashSet<>();
+  static boolean isVoice(String s){String t=s.toLowerCase(); return t.startsWith("🎤")||t.contains("voice message")||t.contains("audio message")||t.contains("sent an audio")||t.contains("ভয়েস মেসেজ");}
   static boolean isMissed(String s){String t=s.toLowerCase(); return t.startsWith("missed ")||t.contains("missed call")||t.contains("missed voice")||t.contains("missed video")||t.contains("মিসড");}
   void missed(String app,String name,long when,Notification.Action act,boolean group){
     SharedPreferences p=getSharedPreferences("auto",0);

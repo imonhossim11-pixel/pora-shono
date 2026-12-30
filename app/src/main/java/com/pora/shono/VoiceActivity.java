@@ -6,6 +6,11 @@ public class VoiceActivity extends Activity {
     LinearLayout root=new LinearLayout(this); root.setOrientation(1); root.setPadding(48,48,48,48);
     TextView title=new TextView(this); title.setText("🎙 স্বাগত ভয়েস"); title.setTextSize(26); title.setTextColor(-1); root.addView(title);
     Switch on=new Switch(this); on.setText("প্রথম মেসেজে পাঠাও"); on.setTextColor(-1); on.setChecked(p.getBoolean("voiceOn",false)); root.addView(on);
+    String[][] opts={{"voiceReply","কেউ ভয়েস দিলে আমার ভয়েস লিংক পাঠাও"},{"voiceAll","প্রতিটা উত্তরের সাথে ভয়েস লিংক পাঠাও"}};
+    for(String[] o:opts){
+      Switch w=new Switch(this); w.setText(o[1]); w.setTextColor(-1); w.setChecked(p.getBoolean(o[0],o[0].equals("voiceReply"))); add(root,w);
+      w.setOnCheckedChangeListener((v,c)->p.edit().putBoolean(o[0],c).apply());
+    }
     EditText hello=box(root,"স্বাগত লেখা",p.getString("hello","আসসালামু আলাইকুম, আমার ভয়েসটি শুনুন:"));
     EditText link=box(root,"ভয়েসের Google Drive লিংক",p.getString("voice",""));
     button(root,"সেভ করুন",()->{p.edit().putBoolean("voiceOn",on.isChecked()).putString("hello",hello.getText().toString()).putString("voice",link.getText().toString().trim()).apply(); Toast.makeText(this,"সেভ হয়েছে",0).show();});
