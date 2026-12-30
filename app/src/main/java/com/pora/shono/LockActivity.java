@@ -30,7 +30,9 @@ public class LockActivity extends Activity {
     Set<String> done=new HashSet<>(); done.add(getPackageName());
     for(ResolveInfo r:getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)){
       String pkg=r.activityInfo.packageName; if(!done.add(pkg)) continue;
-      CheckBox c=new CheckBox(this); c.setText(r.loadLabel(getPackageManager())); c.setChecked(locked.contains(pkg));
+      CheckBox c=new CheckBox(this); c.setText(r.loadLabel(getPackageManager())); c.setTextSize(17);
+      android.graphics.drawable.Drawable icon=r.loadIcon(getPackageManager()); int size=(int)(40*getResources().getDisplayMetrics().density); icon.setBounds(0,0,size,size);
+      c.setCompoundDrawables(null,null,icon,null); c.setPadding(8,16,8,16); c.setChecked(locked.contains(pkg));
       c.setOnCheckedChangeListener((v,on)->{if(on) locked.add(pkg); else locked.remove(pkg); Lock.prefs(this).edit().putStringSet("apps",new HashSet<>(locked)).apply();});
       box.addView(c);
     }

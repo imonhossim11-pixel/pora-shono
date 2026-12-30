@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     item(box,d,"🔵  ভাসমান বাটন",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
     item(box,d,"🔒  অ্যাপ লক",()->startActivity(new Intent(this,LockActivity.class)));
     item(box,d,"⬆️  আপডেট",()->update(true));
+    item(box,d,"⭐  VIP",this::vip);
     item(box,d,"💬  অটো রিপ্লাই",()->startActivity(new Intent(this,AutoActivity.class)));
     item(box,d,"🎙  স্বাগত ভয়েস",()->startActivity(new Intent(this,VoiceActivity.class)));
     ScrollView sv=new ScrollView(this); sv.setBackgroundColor(0xff33363d); sv.addView(box);
@@ -90,6 +91,24 @@ public class MainActivity extends Activity {
         });
       }catch(Exception e){if(manual) runOnUiThread(()->Toast.makeText(this,"আপডেট দেখা যায়নি। নেট চেক করুন",1).show());}
     }).start();
+  }
+  void vip(){
+    if(getSharedPreferences("vip",0).getBoolean("ok",false)){
+      new android.app.AlertDialog.Builder(this).setTitle("⭐ VIP").setItems(new String[]{"📧 এই ফোনের ইমেইল দেখুন"},(x,i)->
+        startActivityForResult(android.accounts.AccountManager.newChooseAccountIntent(null,null,new String[]{"com.google"},null,null,null,null),7)).show();
+      return;
+    }
+    EditText k=new EditText(this); k.setHint("VIP Key দিন");
+    new android.app.AlertDialog.Builder(this).setTitle("⭐ VIP").setView(k).setPositiveButton("চালু করুন",(x,i)->{
+      boolean ok=false;
+      try{
+        StringBuilder s=new StringBuilder();
+        for(byte n:java.security.MessageDigest.getInstance("SHA-256").digest(k.getText().toString().trim().toUpperCase().getBytes("UTF-8"))) s.append(String.format("%02x",n&255));
+        ok=s.toString().equals("3d80c72c6a63e5bf43c3ea0c3faecf4fe22cec4c0c236f53273e5030ad4d2bfc");
+      }catch(Exception e){}
+      if(ok){getSharedPreferences("vip",0).edit().putBoolean("ok",true).apply(); vip();}
+      else Toast.makeText(this,"ভুল Key",0).show();
+    }).show();
   }
   void item(LinearLayout box,android.app.Dialog d,String text,Runnable r){
     TextView t=new TextView(this); t.setText(text); t.setTextSize(18); t.setTextColor(-1);
