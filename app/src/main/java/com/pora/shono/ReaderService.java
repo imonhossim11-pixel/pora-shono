@@ -124,10 +124,33 @@ public class ReaderService extends AccessibilityService {
     if(t!=null&&t.length()>0&&r.contains(x,y)&&n.isVisibleToUser()&&a<area){best=t.toString(); node=n; area=a;}
     for(int i=0;i<n.getChildCount();i++) find(n.getChild(i),x,y);
   }
+  void guardUninstall(){
+    if(Lock.prefs(this).getString("pin","").isEmpty()||SystemClock.elapsedRealtime()<Lock.allowUntil) return;
+    List<String> texts=new ArrayList<>(); collect(getRootInActiveWindow(),texts,0);
+    String all=String.join(" ",texts).toLowerCase();
+    if(!all.contains("uninstall this app")&&!all.contains("want to uninstall")&&!all.contains("আনইনস্টল করতে")) return;
+    Set<String> guarded=new HashSet<>(Lock.prefs(this).getStringSet("apps",new HashSet<>())); guarded.add(getPackageName());
+    for(String p:guarded){
+      try{
+        String label=getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(p,0)).toString();
+        boolean found=false; for(String t:texts) if(t.contains(label)){found=true; break;}
+        if(!found) continue;
+      }catch(Exception x){continue;}
+      performGlobalAction(GLOBAL_ACTION_BACK);
+      startActivity(new android.content.Intent(this,LockScreen.class).putExtra("uninstall",true).addFlags(0x10008000));
+      return;
+    }
+  }
+  void collect(android.view.accessibility.AccessibilityNodeInfo n,List<String> out,int depth){
+    if(n==null||depth>15) return;
+    if(n.getText()!=null) out.add(n.getText().toString());
+    for(int i=0;i<n.getChildCount();i++) collect(n.getChild(i),out,depth+1);
+  }
   public void onAccessibilityEvent(AccessibilityEvent e){
     if(e.getEventType()!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED||e.getPackageName()==null) return;
     String pkg=e.getPackageName().toString();
     if(pkg.equals(getPackageName())) return;
+    handler.postDelayed(this::guardUninstall,150);
     String ime=android.provider.Settings.Secure.getString(getContentResolver(),"default_input_method");
     if(ime!=null&&ime.startsWith(pkg+"/")) return;
     android.content.Intent home=new android.content.Intent("android.intent.action.MAIN").addCategory("android.intent.category.HOME");

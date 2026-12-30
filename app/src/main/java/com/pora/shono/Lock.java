@@ -1,7 +1,7 @@
 package com.pora.shono;
 import android.content.*; import android.os.*; import android.speech.tts.TextToSpeech; import java.util.*;
 class Lock {
-  static String unlocked="";
+  static String unlocked=""; static long allowUntil;
   static SharedPreferences prefs(Context c){return c.getSharedPreferences("lock",0);}
   static String hash(String s){
     try{return Arrays.toString(java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes("UTF-8")));}catch(Exception e){throw new RuntimeException(e);}

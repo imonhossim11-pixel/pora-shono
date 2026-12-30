@@ -10,6 +10,10 @@ public class LockScreen extends Activity {
     Button open=new Button(this); open.setText("খুলুন"); box.addView(open,-1,-2);
     open.setOnClickListener(v->{
       if(!Lock.check(this,pin.getText().toString())){pin.setError("ভুল PIN"); return;}
+      if(getIntent().getBooleanExtra("uninstall",false)){
+        Lock.allowUntil=android.os.SystemClock.elapsedRealtime()+60000;
+        Toast.makeText(this,"১ মিনিটের মধ্যে আবার Uninstall চাপুন",1).show(); finish(); return;
+      }
       Lock.unlocked=target; Lock.welcome(this); finish();
     });
     setContentView(box);
