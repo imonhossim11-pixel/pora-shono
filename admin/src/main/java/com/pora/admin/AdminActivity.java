@@ -11,7 +11,7 @@ public class AdminActivity extends Activity {
   }
   void title(String t){TextView v=new TextView(this); v.setText(t); v.setTextSize(24); box.addView(v);}
   void output(){out=new TextView(this); out.setTextSize(18); out.setTextIsSelectable(true); box.addView(out);}
-  static final String ADMIN="imonhossim11@gmail.com", KEY="AIzaSyDEfN7VGB97q5VRmAaiKI5-CdiiYyIMI8I", ROOT="https://bondhu-adbondhu-adda-sms-default-rtdb.firebaseio.com";
+  static final String ADMIN="imonhossim22@gmail.com", KEY="AIzaSyDEfN7VGB97q5VRmAaiKI5-CdiiYyIMI8I", ROOT="https://bondhu-adbondhu-adda-sms-default-rtdb.firebaseio.com";
   void loginPage(){
     token=null; box.removeAllViews(); title("🔐 Admin লগইন");
     mail=field("Admin ইমেইল","mail"); pass=field("পাসওয়ার্ড",null); pass.setInputType(129);
@@ -94,7 +94,7 @@ public class AdminActivity extends Activity {
   }
   EditText field(String hint,String slot){
     EditText e=new EditText(this); e.setHint(hint); box.addView(e);
-    if(slot!=null){e.setText(getPreferences(0).getString(slot,"")); e.setTag(slot);}
+    if(slot!=null){e.setText(getPreferences(0).getString(slot,slot.equals("mail")?ADMIN:"")); e.setTag(slot);}
     return e;
   }
   void button(String t,Runnable r){Button x=new Button(this); x.setText(t); x.setOnClickListener(v->r.run()); box.addView(x);}
