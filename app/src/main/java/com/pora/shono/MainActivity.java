@@ -94,9 +94,16 @@ public class MainActivity extends Activity {
   }
   boolean dbOk(String key){
     try{
-      java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(getString(R.string.db_url)+"/vip/"+key+".json").openConnection();
-      c.setConnectTimeout(8000); c.setReadTimeout(8000);
-      boolean ok="true".equals(new java.util.Scanner(c.getInputStream()).next());
+      java.net.URL u=new java.net.URL(getString(R.string.db_url)+"/vip/"+key+".json");
+      String me="\""+Settings.Secure.getString(getContentResolver(),Settings.Secure.ANDROID_ID)+"\"";
+      java.net.HttpURLConnection c=(java.net.HttpURLConnection)u.openConnection(); c.setConnectTimeout(8000); c.setReadTimeout(8000);
+      String now=new java.util.Scanner(c.getInputStream()).next();
+      boolean ok=now.equals(me);
+      if(now.equals("true")){
+        java.net.HttpURLConnection put=(java.net.HttpURLConnection)u.openConnection(); put.setRequestMethod("PUT"); put.setDoOutput(true); put.setConnectTimeout(8000); put.setReadTimeout(8000);
+        try(java.io.OutputStream o=put.getOutputStream()){o.write(me.getBytes("UTF-8"));}
+        ok=put.getResponseCode()==200;
+      }
       getSharedPreferences("vip",0).edit().putBoolean("ok",ok).apply(); return ok;
     }catch(Exception e){return getSharedPreferences("vip",0).getString("key","").equals(key)&&getSharedPreferences("vip",0).getBoolean("ok",false);}
   }

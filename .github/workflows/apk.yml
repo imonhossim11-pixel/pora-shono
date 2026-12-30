@@ -23,3 +23,5 @@ jobs:
         run: |
           V=$(grep -o 'versionCode [0-9]*' app/build.gradle | grep -o '[0-9]*')
           gh release view "v$V" || gh release create "v$V" app/build/outputs/apk/debug/app-debug.apk --title "v$V" --notes "v$V"
+          gh release view admin || gh release create admin --title "Admin" --notes "Admin APK" --latest=false
+          gh release upload admin admin/build/outputs/apk/debug/admin-debug.apk --clobber
