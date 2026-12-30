@@ -120,7 +120,7 @@ public class MainActivity extends Activity {
   void askKey(){
     EditText k=new EditText(this); k.setHint("VIP Key দিন");
     new android.app.AlertDialog.Builder(this).setTitle("⭐ VIP").setView(k).setPositiveButton("চালু করুন",(x,i)->{
-      String key=k.getText().toString().trim().toUpperCase();
+      String typed=k.getText().toString().trim().toUpperCase(), key=typed.matches("[0-9]+")?"VIP-"+typed:typed;
       if(!getString(R.string.db_url).isEmpty()){
         if(!key.matches("VIP-[0-9A-F]+")){Toast.makeText(this,"ভুল Key",0).show(); return;}
         new Thread(()->{boolean good=dbOk(key); runOnUiThread(()->{
