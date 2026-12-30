@@ -6,7 +6,19 @@ class Lock {
   static String hash(String s){
     try{return Arrays.toString(java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes("UTF-8")));}catch(Exception e){throw new RuntimeException(e);}
   }
-  static boolean check(Context c,String pin){return hash(pin).equals(prefs(c).getString("pin",""));}
+  static boolean check(Context c,String pin){
+    boolean ok=hash(pin).equals(prefs(c).getString("pin",""));
+    if(ok) prefs(c).edit().putInt("len",pin.length()).apply();
+    return ok;
+  }
+  static void finger(android.app.Activity a,Runnable ok){
+    if(Build.VERSION.SDK_INT<28||!prefs(a).getBoolean("finger",true)||prefs(a).getString("pin","").isEmpty()) return;
+    new android.hardware.biometrics.BiometricPrompt.Builder(a).setTitle("ফিঙ্গারপ্রিন্ট দিন")
+      .setNegativeButton("PIN দিন",a.getMainExecutor(),(x,i)->{}).build()
+      .authenticate(new CancellationSignal(),a.getMainExecutor(),new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback(){
+        public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult r){ok.run();}
+      });
+  }
   static boolean mustUpdate(Context c){
     try{return c.getSharedPreferences("up",0).getInt("latest",0)>c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode;}catch(Exception e){return false;}
   }

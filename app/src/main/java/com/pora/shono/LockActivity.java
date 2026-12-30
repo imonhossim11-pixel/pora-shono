@@ -7,17 +7,20 @@ public class LockActivity extends Activity {
     box=new LinearLayout(this); box.setOrientation(1); box.setPadding(40,40,40,40);
     ScrollView sv=new ScrollView(this); sv.addView(box); setContentView(sv);
     boolean fresh=Lock.prefs(this).getString("pin","").isEmpty();
-    EditText pin=new EditText(this); pin.setInputType(18); pin.setHint(fresh?"নতুন PIN দিন (কমপক্ষে ৪ সংখ্যা)":"আপনার PIN দিন"); box.addView(pin);
+    PinBox pin=new PinBox(this,fresh?0:Lock.prefs(this).getInt("len",0)); TextView ask=new TextView(this); ask.setText(fresh?"নতুন PIN দিন (কমপক্ষে ৪ সংখ্যা)":"আপনার PIN দিন"); ask.setTextSize(18); box.addView(ask); box.addView(pin);
     button(fresh?"PIN সেট করুন":"খুলুন",()->{
       String s=pin.getText().toString();
-      if(fresh){ if(s.length()<4){pin.setError("৪ সংখ্যা দিন"); return;} Lock.prefs(this).edit().putString("pin",Lock.hash(s)).apply(); }
+      if(fresh){ if(s.length()<4||s.length()>10){pin.setError("৪ থেকে ১০ সংখ্যা দিন"); return;} Lock.prefs(this).edit().putString("pin",Lock.hash(s)).putInt("len",s.length()).apply(); }
       else if(!Lock.check(this,s)){pin.setError("ভুল PIN"); return;}
       show();
     });
+    if(!fresh) Lock.finger(this,this::show);
   }
   void button(String t,Runnable r){Button x=new Button(this); x.setText(t); x.setOnClickListener(v->r.run()); box.addView(x);}
   void show(){
     box.removeAllViews();
+    Switch f=new Switch(this); f.setText("ফিঙ্গারপ্রিন্ট দিয়েও খুলবে"); f.setChecked(Lock.prefs(this).getBoolean("finger",true)); box.addView(f);
+    f.setOnCheckedChangeListener((v,on)->Lock.prefs(this).edit().putBoolean("finger",on).apply());
     ComponentName admin=new ComponentName(this,AdminReceiver.class);
     button("ডিলিট করতে PIN চাই (Settings লক হবে)",()->{
       Set<String> a=new HashSet<>(Lock.prefs(this).getStringSet("apps",new HashSet<>()));
