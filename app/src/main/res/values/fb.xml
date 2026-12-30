@@ -1,0 +1,3 @@
+<resources>
+  <string name="db_url" translatable="false">আপনার-DATABASE-URL</string>
+</resources>

@@ -45,6 +45,7 @@ public class ReplyService extends NotificationListenerService {
       if(!p.getBoolean("on",false)){h.post(()->greeting.remove(who)); return;}
       String text, problem="", mine=own(p.getString("own",""),msg);
       if(hi) text=p.getString("hello","")+"\n"+link;
+      else if((msg.startsWith("🎤")||msg.toLowerCase().contains("voice message"))&&!link.isEmpty()) text=link;
       else if(mine!=null) text=mine;
       else if((p.getString("key","")+p.getString("key2","")+p.getString("key3","")).isEmpty()) text=p.getString("fallback",BUSY);
       else try{text=ask(p,msg);}catch(Exception e){problem=" (API এরর: "+e.getMessage()+")"; text=p.getString("fallback",BUSY);}

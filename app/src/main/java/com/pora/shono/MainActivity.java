@@ -92,21 +92,42 @@ public class MainActivity extends Activity {
       }catch(Exception e){if(manual) runOnUiThread(()->Toast.makeText(this,"আপডেট দেখা যায়নি। নেট চেক করুন",1).show());}
     }).start();
   }
+  boolean dbOk(String key){
+    try{
+      java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(getString(R.string.db_url)+"/vip/"+key+".json").openConnection();
+      c.setConnectTimeout(8000); c.setReadTimeout(8000);
+      boolean ok="true".equals(new java.util.Scanner(c.getInputStream()).next());
+      getSharedPreferences("vip",0).edit().putBoolean("ok",ok).apply(); return ok;
+    }catch(Exception e){return getSharedPreferences("vip",0).getString("key","").equals(key)&&getSharedPreferences("vip",0).getBoolean("ok",false);}
+  }
   void vip(){
-    if(getSharedPreferences("vip",0).getBoolean("ok",false)){
+    String saved=getSharedPreferences("vip",0).getString("key","");
+    if(!getString(R.string.db_url).isEmpty()&&!saved.isEmpty()) new Thread(()->{boolean ok=dbOk(saved); runOnUiThread(()->{if(ok) vipMenu(); else askKey();});}).start();
+    else if(getString(R.string.db_url).isEmpty()&&getSharedPreferences("vip",0).getBoolean("ok",false)) vipMenu();
+    else askKey();
+  }
+  void vipMenu(){
       new android.app.AlertDialog.Builder(this).setTitle("⭐ VIP").setItems(new String[]{"📧 এই ফোনের ইমেইল দেখুন"},(x,i)->
         startActivityForResult(android.accounts.AccountManager.newChooseAccountIntent(null,null,new String[]{"com.google"},null,null,null,null),7)).show();
-      return;
-    }
+  }
+  void askKey(){
     EditText k=new EditText(this); k.setHint("VIP Key দিন");
     new android.app.AlertDialog.Builder(this).setTitle("⭐ VIP").setView(k).setPositiveButton("চালু করুন",(x,i)->{
+      String key=k.getText().toString().trim().toUpperCase();
+      if(!getString(R.string.db_url).isEmpty()){
+        if(!key.matches("VIP-[0-9A-F]+")){Toast.makeText(this,"ভুল Key",0).show(); return;}
+        new Thread(()->{boolean good=dbOk(key); runOnUiThread(()->{
+          if(good){getSharedPreferences("vip",0).edit().putString("key",key).apply(); vipMenu();}
+          else Toast.makeText(this,"Key চলছে না বা নেট নেই",0).show();});}).start();
+        return;
+      }
       boolean ok=false;
       try{
         StringBuilder s=new StringBuilder();
         for(byte n:java.security.MessageDigest.getInstance("SHA-256").digest(k.getText().toString().trim().toUpperCase().getBytes("UTF-8"))) s.append(String.format("%02x",n&255));
         ok=s.toString().equals("3d80c72c6a63e5bf43c3ea0c3faecf4fe22cec4c0c236f53273e5030ad4d2bfc");
       }catch(Exception e){}
-      if(ok){getSharedPreferences("vip",0).edit().putBoolean("ok",true).apply(); vip();}
+      if(ok){getSharedPreferences("vip",0).edit().putBoolean("ok",true).apply(); vipMenu();}
       else Toast.makeText(this,"ভুল Key",0).show();
     }).show();
   }
