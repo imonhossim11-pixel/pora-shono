@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
   void block(String url){
     if(force!=null&&force.isShowing()) force.dismiss();
     force=new android.app.AlertDialog.Builder(this).setCancelable(false).setTitle("আপডেট করুন")
-      .setMessage("নতুন ভার্সন এসেছে। আপডেট না করা পর্যন্ত অ্যাপ চলবে না।").setPositiveButton("আপডেট",null).show();
+      .setMessage("নতুন ভার্সন এসেছে, এটা ডাউনলোড করুন। আপডেট না করা পর্যন্ত অ্যাপ চলবে না।").setPositiveButton("ডাউনলোড করুন",null).show();
     force.getButton(-1).setOnClickListener(v->startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url))));
   }
   void update(boolean manual){
@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
         runOnUiThread(()->{
           if(isFinishing()) return;
           getSharedPreferences("up",0).edit().putInt("latest",latest).putString("url",url).apply();
-          if(latest>mine) block(url);
+          if(latest>mine){ if(force==null) Lock.say(this,"নতুন ভার্সন এসেছে, এটা ডাউনলোড করুন"); block(url);}
           else if(manual) Toast.makeText(this,"আপনার অ্যাপ নতুনই আছে (v"+mine+")",1).show();
         });
       }catch(Exception e){if(manual) runOnUiThread(()->Toast.makeText(this,"আপডেট দেখা যায়নি। নেট চেক করুন",1).show());}

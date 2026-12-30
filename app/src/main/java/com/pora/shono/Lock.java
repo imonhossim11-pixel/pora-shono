@@ -10,9 +10,10 @@ class Lock {
   static boolean mustUpdate(Context c){
     try{return c.getSharedPreferences("up",0).getInt("latest",0)>c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode;}catch(Exception e){return false;}
   }
-  static void welcome(Context c){
+  static void welcome(Context c){ say(c,mustUpdate(c)?"নতুন ভার্সন এসেছে, এটা ডাউনলোড করুন":"পড়া শোনো অ্যাপে আপনাকে স্বাগতম");}
+  static void say(Context c,String words){
     TextToSpeech[] t=new TextToSpeech[1];
-    t[0]=new TextToSpeech(c.getApplicationContext(),s->{if(s==0){t[0].setLanguage(new Locale("bn")); t[0].speak("পড়া শোনো অ্যাপে আপনাকে স্বাগতম",0,null,"w");}});
+    t[0]=new TextToSpeech(c.getApplicationContext(),s->{if(s==0){t[0].setLanguage(new Locale("bn")); t[0].speak(words,0,null,"w");}});
     new Handler(Looper.getMainLooper()).postDelayed(()->t[0].shutdown(),7000);
   }
 }
