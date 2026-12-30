@@ -35,6 +35,10 @@ public class MainActivity extends Activity {
     setContentView(frame);
     frame.setAlpha(0); frame.setScaleX(0.8f); frame.setScaleY(0.8f); frame.animate().alpha(1).scaleX(1).scaleY(1).setDuration(700);
     if(b==null) Lock.welcome(this);
+    if(b==null&&Lock.prefs(this).getString("pin","").isEmpty())
+      new android.app.AlertDialog.Builder(this).setTitle("ডিলিট সুরক্ষা")
+        .setMessage("নিজের সিক্রেট পাসওয়ার্ড (সংখ্যা) সেট করবেন? চালু করলে এই অ্যাপ ডিলিট করতে সেটা লাগবে। পাসওয়ার্ড ভুলে গেলে রিসেট বাটন নেই।")
+        .setPositiveButton("সেট করুন",(x,i)->startActivity(new Intent(this,LockActivity.class))).setNegativeButton("পরে",null).show();
   }
   void drawer(Runnable wake){
     android.app.Dialog d=new android.app.Dialog(this);
