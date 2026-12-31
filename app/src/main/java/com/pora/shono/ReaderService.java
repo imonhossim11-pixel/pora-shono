@@ -135,7 +135,9 @@ public class ReaderService extends AccessibilityService {
   }
   void guardUninstall(){
     if(Lock.prefs(this).getString("pin","").isEmpty()||SystemClock.elapsedRealtime()<Lock.allowUntil) return;
-    List<String> texts=new ArrayList<>(); collect(getRootInActiveWindow(),texts,0);
+    android.view.accessibility.AccessibilityNodeInfo root=getRootInActiveWindow();
+    String pkg=root==null||root.getPackageName()==null?"":root.getPackageName().toString();
+    List<String> texts=new ArrayList<>(); collect(root,texts,0);
     String all=String.join(" ",texts).toLowerCase();
     guardSettings(pkg,texts);
     if(!all.contains("uninstall this app")&&!all.contains("want to uninstall")&&!all.contains("আনইনস্টল করতে")) return;
