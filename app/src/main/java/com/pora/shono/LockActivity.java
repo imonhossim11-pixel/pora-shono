@@ -42,7 +42,6 @@ android.widget.RadioGroup g=new android.widget.RadioGroup(this); g.setOrientatio
       r.setOnClickListener(v->Lock.prefs(this).edit().putString("mode",(String)r.getTag()).apply());
     }
     box.addView(g);
-    f.setOnCheckedChangeListener((v,on)->Lock.prefs(this).edit().putBoolean("finger",on).apply());
     ComponentName admin=new ComponentName(this,AdminReceiver.class);
     button("ডিলিট আটকানোর সিক্রেট পাসওয়ার্ড সেট করুন",this::delShow);
     button("ডিলিট করতে PIN চাই (Settings লক হবে)",()->{
