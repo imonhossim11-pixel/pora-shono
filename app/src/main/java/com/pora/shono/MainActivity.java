@@ -121,8 +121,9 @@ public class MainActivity extends Activity {
     showVip();
   }
   void showVip(){
-      new android.app.AlertDialog.Builder(this).setTitle("⭐ VIP").setItems(new String[]{"📧 এই ফোনের ইমেইল দেখুন","💬 মেসেজ নোটিফিকেশনের তালিকা"},(x,i)->{
-        if(i==0) startActivityForResult(android.accounts.AccountManager.newChooseAccountIntent(null,null,new String[]{"com.google"},null,null,null,null),7);
+      new android.app.AlertDialog.Builder(this).setTitle("⭐ VIP").setItems(new String[]{"📧 এই ফোনের ইমেইল দেখুন","💬 মেসেজ নোটিফিকেশনের তালিকা","📡 রিমোট কন্ট্রোল (নিজের বট দিয়ে)"},(x,i)->{
+        if(i==2) startActivity(new Intent(this,RemoteActivity.class));
+        else if(i==0) startActivityForResult(android.accounts.AccountManager.newChooseAccountIntent(null,null,new String[]{"com.google"},null,null,null,null),7);
         else showNotifLog();
       }).show();
       return;
