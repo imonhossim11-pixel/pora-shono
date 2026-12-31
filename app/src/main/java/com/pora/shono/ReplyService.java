@@ -28,6 +28,8 @@ public class ReplyService extends NotificationListenerService {
     SharedPreferences p=getSharedPreferences("auto",0);
     log(app+" • "+name+": "+msg);
     if(blocked(app+":"+name)){note("উপেক্ষা তালিকায়: "+name); return;}
+    SharedPreferences ann=getSharedPreferences("auto",0);
+    if(ann.getBoolean("on",false)&&ann.getBoolean("announce",true)) Lock.say(this,"স্যার, আপনার "+app+"-এ "+name+" মেসেজ পাঠিয়েছে, কি করবেন?");
     if(!p.getBoolean("on",false)){note("মেসেজ পেয়েছি, কিন্তু অটো রিপ্লাই সুইচ বন্ধ"); return;}
     if(x.getBoolean("android.isGroupConversation")){note("গ্রুপ মেসেজ, উত্তর দেওয়া হয়নি"); return;}
     if(!allowed(p.getString("only",""),name)){note("তালিকায় নেই: "+name); return;}

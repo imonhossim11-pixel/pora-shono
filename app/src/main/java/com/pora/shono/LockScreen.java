@@ -14,7 +14,7 @@ public class LockScreen extends Activity {
         Lock.allowUntil=android.os.SystemClock.elapsedRealtime()+60000;
         Toast.makeText(this,"১ মিনিটের মধ্যে আবার Uninstall চাপুন",1).show(); finish(); return;
       }
-      Lock.unlocked=target; Lock.welcome(this); finish();
+      Lock.unlocked=target; Lock.opened(this,target); finish();
     };
     open.setOnClickListener(v->{
       if(!(del?Lock.checkDel(this,pin.getText().toString()):Lock.check(this,pin.getText().toString()))){pin.setError("ভুল পাসওয়ার্ড"); pin.setText(""); return;}

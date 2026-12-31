@@ -14,6 +14,8 @@ public class AutoActivity extends Activity {
     super.onCreate(b); p=getSharedPreferences("auto",0);
     root=new LinearLayout(this); root.setOrientation(1); root.setPadding(32,32,32,32);
     on=new Switch(this); on.setText("অটো রিপ্লাই চালু"); on.setChecked(p.getBoolean("on",false)); root.addView(on);
+    Switch ann=new Switch(this); ann.setText("মেসেজ এলে নাম বলে জানাবে"); ann.setChecked(p.getBoolean("announce",true)); root.addView(ann);
+    ann.setOnCheckedChangeListener((v,c)->p.edit().putBoolean("announce",c).apply());
     for(String app:new String[]{"WhatsApp","Messenger","Telegram","imo"}){
       Switch c=new Switch(this); c.setText(app+" কল অটো কাটো"); c.setChecked(p.getBoolean("cut_"+app,p.getBoolean("callCut",false))); root.addView(c);
       c.setOnCheckedChangeListener((v,on2)->p.edit().putBoolean("cut_"+app,on2).apply());
