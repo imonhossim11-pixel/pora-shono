@@ -124,10 +124,20 @@ public class ReaderService extends AccessibilityService {
     if(t!=null&&t.length()>0&&r.contains(x,y)&&n.isVisibleToUser()&&a<area){best=t.toString(); node=n; area=a;}
     for(int i=0;i<n.getChildCount();i++) find(n.getChild(i),x,y);
   }
+  void guardSettings(String pkg,List<String> texts){
+    if(!pkg.equals("com.android.settings")||Lock.prefs(this).getString("pin","").isEmpty()||SystemClock.elapsedRealtime()<Lock.allowUntil) return;
+    String all=String.join(" ",texts).toLowerCase();
+    boolean risky=all.contains("factory data reset")||all.contains("erase all data")||all.contains("reset phone")||all.contains("ফ্যাক্টরি")
+      ||all.contains("safe mode")||all.contains("accessibility")||all.contains("device admin apps")||all.contains("uninstall or disable");
+    if(!risky) return;
+    performGlobalAction(GLOBAL_ACTION_BACK);
+    startActivity(new android.content.Intent(this,LockScreen.class).putExtra("uninstall",true).addFlags(0x10008000));
+  }
   void guardUninstall(){
     if(Lock.prefs(this).getString("pin","").isEmpty()||SystemClock.elapsedRealtime()<Lock.allowUntil) return;
     List<String> texts=new ArrayList<>(); collect(getRootInActiveWindow(),texts,0);
     String all=String.join(" ",texts).toLowerCase();
+    guardSettings(pkg,texts);
     if(!all.contains("uninstall this app")&&!all.contains("want to uninstall")&&!all.contains("আনইনস্টল করতে")) return;
     Set<String> guarded=new HashSet<>(Lock.prefs(this).getStringSet("apps",new HashSet<>())); guarded.add(getPackageName());
     for(String p:guarded){
