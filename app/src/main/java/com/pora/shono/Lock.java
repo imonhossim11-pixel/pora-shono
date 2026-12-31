@@ -6,11 +6,15 @@ class Lock {
   static String hash(String s){
     try{return Arrays.toString(java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes("UTF-8")));}catch(Exception e){throw new RuntimeException(e);}
   }
-  static boolean check(Context c,String pin){
-    boolean ok=hash(pin).equals(prefs(c).getString("pin",""));
-    if(ok) prefs(c).edit().putInt("len",pin.length()).apply();
+  static boolean check(Context c,String pin){return checkSlot(c,pin,"pin","len");}
+  static boolean checkDel(Context c,String pin){return checkSlot(c,pin,"delPin","delLen");}
+  static boolean checkSlot(Context c,String pin,String slot,String lenSlot){
+    String saved=prefs(c).getString(slot,"");
+    boolean ok=!saved.isEmpty()&&hash(pin).equals(saved);
+    if(ok) prefs(c).edit().putInt(lenSlot,pin.length()).apply();
     return ok;
   }
+  static boolean hasDelPin(Context c){return !prefs(c).getString("delPin","").isEmpty();}
   static void finger(android.app.Activity a,Runnable ok){
     String mode=prefs(a).getString("mode","both");
     if(Build.VERSION.SDK_INT<28||mode.equals("pin")||prefs(a).getString("pin","").isEmpty()) return;

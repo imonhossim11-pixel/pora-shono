@@ -17,6 +17,21 @@ public class LockActivity extends Activity {
     if(!fresh) Lock.finger(this,this::show);
   }
   void button(String t,Runnable r){Button x=new Button(this); x.setText(t); x.setOnClickListener(v->r.run()); box.addView(x);}
+  void delShow(){
+    box.removeAllViews();
+    boolean fresh=!Lock.hasDelPin(this);
+    PinBox pin=new PinBox(this,fresh?0:Lock.prefs(this).getInt("delLen",0));
+    TextView ask=new TextView(this); ask.setText(fresh?"ডিলিট আটকানোর নতুন সিক্রেট পাসওয়ার্ড দিন (৪-১০ সংখ্যা)":"ডিলিট আটকানোর পাসওয়ার্ড দিন"); ask.setTextSize(18); box.addView(ask); box.addView(pin);
+    button(fresh?"সেট করুন":"যাচাই করুন",()->{
+      String s=pin.getText().toString();
+      if(fresh){
+        if(s.length()<4||s.length()>10){pin.setError("৪ থেকে ১০ সংখ্যা দিন"); return;}
+        Lock.prefs(this).edit().putString("delPin",Lock.hash(s)).putInt("delLen",s.length()).apply(); show();
+      } else if(Lock.checkDel(this,s)) Toast.makeText(this,"ঠিক আছে",0).show();
+      else pin.setError("ভুল পাসওয়ার্ড");
+    });
+    button("← ফিরুন",this::show);
+  }
   void show(){
     box.removeAllViews();
 android.widget.RadioGroup g=new android.widget.RadioGroup(this); g.setOrientation(1);
@@ -29,6 +44,7 @@ android.widget.RadioGroup g=new android.widget.RadioGroup(this); g.setOrientatio
     box.addView(g);
     f.setOnCheckedChangeListener((v,on)->Lock.prefs(this).edit().putBoolean("finger",on).apply());
     ComponentName admin=new ComponentName(this,AdminReceiver.class);
+    button("ডিলিট আটকানোর সিক্রেট পাসওয়ার্ড সেট করুন",this::delShow);
     button("ডিলিট করতে PIN চাই (Settings লক হবে)",()->{
       Set<String> a=new HashSet<>(Lock.prefs(this).getStringSet("apps",new HashSet<>()));
       a.add("com.android.settings"); Lock.prefs(this).edit().putStringSet("apps",a).apply(); show();
