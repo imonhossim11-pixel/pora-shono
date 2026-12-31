@@ -27,6 +27,7 @@ public class ReplyService extends NotificationListenerService {
     seen.put(chat,id);
     SharedPreferences p=getSharedPreferences("auto",0);
     log(app+" • "+name+": "+msg);
+    logNotif(app,name,msg);
     if(blocked(app+":"+name)){note("উপেক্ষা তালিকায়: "+name); return;}
     SharedPreferences ann=getSharedPreferences("auto",0);
     if(ann.getBoolean("on",false)&&ann.getBoolean("announce",true)) Lock.say(this,"স্যার, আপনার "+app+"-এ "+name+" মেসেজ পাঠিয়েছে, কি করবেন?");
@@ -109,6 +110,14 @@ public class ReplyService extends NotificationListenerService {
       SharedPreferences p=getSharedPreferences("auto",0);
       p.edit().putString("blocked",p.getString("blocked","")+who+"\n").apply(); l.clear(); log("⛔ উপেক্ষা তালিকায়: "+who);
     }
+  }
+  void logNotif(String app,String name,String msg){
+    try{
+      org.json.JSONArray a=new org.json.JSONArray(getSharedPreferences("notiflog",0).getString("items","[]"));
+      org.json.JSONObject o=new org.json.JSONObject(); o.put("app",app); o.put("name",name); o.put("msg",msg); o.put("t",System.currentTimeMillis());
+      a.put(o); while(a.length()>200) a.remove(0);
+      getSharedPreferences("notiflog",0).edit().putString("items",a.toString()).apply();
+    }catch(Exception e){}
   }
   static final String BUSY="আমি এখন ব্যস্ত, পরে জানাচ্ছি।";
   static String own(String list,String msg){

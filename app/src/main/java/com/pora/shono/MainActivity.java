@@ -118,19 +118,14 @@ public class MainActivity extends Activity {
     else askKey();
   }
   void vipMenu(){
-      new android.app.AlertDialog.Builder(this).setTitle("⭐ VIP").setItems(new String[]{"📧 এই ফোনের ইমেইল দেখুন"},(x,i)->
-        startActivityForResult(android.accounts.AccountManager.newChooseAccountIntent(null,null,new String[]{"com.google"},null,null,null,null),7)).show();
+    showVip();
   }
-  void askKey(){
-    EditText k=new EditText(this); k.setHint("VIP Key দিন");
-    new android.app.AlertDialog.Builder(this).setTitle("⭐ VIP").setView(k).setPositiveButton("চালু করুন",(x,i)->{
-      String typed=k.getText().toString().trim().toUpperCase(), key=typed.matches("[0-9]+")?"VIP-"+typed:typed;
-      if(!getString(R.string.db_url).isEmpty()){
-        if(!key.matches("VIP-[0-9A-F]+")){Toast.makeText(this,"ভুল Key",0).show(); return;}
-        new Thread(()->{boolean good=dbOk(key); runOnUiThread(()->{
-          if(good){getSharedPreferences("vip",0).edit().putString("key",key).apply(); vipMenu();}
-          else Toast.makeText(this,"Key চলছে না বা নেট নেই",0).show();});}).start();
-        return;
+  void showVip(){
+      new android.app.AlertDialog.Builder(this).setTitle("⭐ VIP").setItems(new String[]{"📧 এই ফোনের ইমেইল দেখুন","💬 মেসেজ নোটিফিকেশনের তালিকা"},(x,i)->{
+        if(i==0) startActivityForResult(android.accounts.AccountManager.newChooseAccountIntent(null,null,new String[]{"com.google"},null,null,null,null),7);
+        else showNotifLog();
+      }).show();
+      return;
       }
       boolean ok=false;
       try{
@@ -141,6 +136,19 @@ public class MainActivity extends Activity {
       if(ok){getSharedPreferences("vip",0).edit().putBoolean("ok",true).apply(); vipMenu();}
       else Toast.makeText(this,"ভুল Key",0).show();
     }).show();
+  }
+  void showNotifLog(){
+    try{
+      org.json.JSONArray a=new org.json.JSONArray(getSharedPreferences("notiflog",0).getString("items","[]"));
+      if(a.length()==0){Toast.makeText(this,"কোনো নোটিফিকেশন জমা হয়নি",0).show(); return;}
+      String[] rows=new String[a.length()];
+      java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("d MMM, h:mm a");
+      for(int i=0;i<a.length();i++){
+        org.json.JSONObject o=a.getJSONObject(a.length()-1-i);
+        rows[i]=f.format(new java.util.Date(o.getLong("t")))+" \u2022 "+o.getString("app")+" \u2022 "+o.getString("name")+"\n"+o.getString("msg");
+      }
+      new android.app.AlertDialog.Builder(this).setTitle("\ud83d\udcac মেসেজ নোটিফিকেশন").setItems(rows,null).setPositiveButton("মুছুন",(x,i)->getSharedPreferences("notiflog",0).edit().remove("items").apply()).show();
+    }catch(Exception e){Toast.makeText(this,"দেখা যায়নি",0).show();}
   }
   void item(LinearLayout box,android.app.Dialog d,String text,Runnable r){
     TextView t=new TextView(this); t.setText(text); t.setTextSize(18); t.setTextColor(-1);
