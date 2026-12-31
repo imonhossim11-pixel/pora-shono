@@ -19,7 +19,14 @@ public class LockActivity extends Activity {
   void button(String t,Runnable r){Button x=new Button(this); x.setText(t); x.setOnClickListener(v->r.run()); box.addView(x);}
   void show(){
     box.removeAllViews();
-    Switch f=new Switch(this); f.setText("ফিঙ্গারপ্রিন্ট দিয়েও খুলবে"); f.setChecked(Lock.prefs(this).getBoolean("finger",true)); box.addView(f);
+android.widget.RadioGroup g=new android.widget.RadioGroup(this); g.setOrientation(1);
+    String mode=Lock.prefs(this).getString("mode","both");
+    String[][] opts={{"finger","শুধু ফিঙ্গারপ্রিন্ট"},{"pin","শুধু PIN"},{"both","ফিঙ্গারপ্রিন্ট + PIN দুটোই"}};
+    for(String[] o:opts){
+      android.widget.RadioButton r=new android.widget.RadioButton(this); r.setText(o[1]); r.setTag(o[0]); r.setChecked(o[0].equals(mode)); g.addView(r);
+      r.setOnClickListener(v->Lock.prefs(this).edit().putString("mode",(String)r.getTag()).apply());
+    }
+    box.addView(g);
     f.setOnCheckedChangeListener((v,on)->Lock.prefs(this).edit().putBoolean("finger",on).apply());
     ComponentName admin=new ComponentName(this,AdminReceiver.class);
     button("ডিলিট করতে PIN চাই (Settings লক হবে)",()->{

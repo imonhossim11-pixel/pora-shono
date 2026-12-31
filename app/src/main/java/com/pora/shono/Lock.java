@@ -12,7 +12,8 @@ class Lock {
     return ok;
   }
   static void finger(android.app.Activity a,Runnable ok){
-    if(Build.VERSION.SDK_INT<28||!prefs(a).getBoolean("finger",true)||prefs(a).getString("pin","").isEmpty()) return;
+    String mode=prefs(a).getString("mode","both");
+    if(Build.VERSION.SDK_INT<28||mode.equals("pin")||prefs(a).getString("pin","").isEmpty()) return;
     new android.hardware.biometrics.BiometricPrompt.Builder(a).setTitle("ফিঙ্গারপ্রিন্ট দিন")
       .setNegativeButton("PIN দিন",a.getMainExecutor(),(x,i)->{}).build()
       .authenticate(new CancellationSignal(),a.getMainExecutor(),new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback(){
