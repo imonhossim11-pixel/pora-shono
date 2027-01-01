@@ -38,8 +38,17 @@ public class RemoteService extends Service {
     }
     stopSelf();
   }
+  boolean allowed(String key){return getSharedPreferences("remote",0).getBoolean("allow_"+key,true);}
   void handle(String token,long chat,String text){
     String t=text.trim().toLowerCase(), reply;
+    if((t.equals("/light_on")||t.equals("/light_off")||t.equals("💡 turn light on")||t.equals("💡 turn light off"))&&!allowed("torch")){send(token,chat,"এই ফিচারটি ফোনের মালিক বন্ধ রেখেছেন।");return;}
+    if((t.equals("/location")||t.equals("📍 location"))&&!allowed("location")){send(token,chat,"লোকেশন ফিচারের অনুমতি বন্ধ।");return;}
+    if((t.equals("/battery")||t.equals("/device_info")||t.equals("🔋 battery")||t.equals("📱 device info"))&&!allowed("device")){send(token,chat,"ডিভাইস তথ্যের অনুমতি বন্ধ।");return;}
+    if((t.equals("/sensors")||t.equals("📊 sensors info"))&&!allowed("sensors")){send(token,chat,"সেন্সর তথ্যের অনুমতি বন্ধ।");return;}
+    if((t.equals("/vibrate")||t.equals("📳 vibrate"))&&!allowed("vibrate")){send(token,chat,"ভাইব্রেশন ফিচারের অনুমতি বন্ধ।");return;}
+    if((t.equals("/alarm_on")||t.equals("/alarm_off")||t.equals("/volume_up")||t.equals("/volume_down")||t.equals("/mute")||t.equals("🚨 start alarm")||t.equals("🛑 stop alarm")||t.equals("🔊 volume")||t.equals("🔉 volume -"))&&!allowed("sound")){send(token,chat,"সাউন্ড ফিচারের অনুমতি বন্ধ।");return;}
+    if((t.equals("/bt_settings")||t.equals("/wifi_settings")||t.equals("🔵 bluetooth settings")||t.equals("📶 wi-fi settings"))&&!allowed("settings")){send(token,chat,"সেটিংস ফিচারের অনুমতি বন্ধ।");return;}
+    if((t.equals("/speak_guide")||t.equals("🗣️ speak (tts) guide")||t.startsWith("/say "))&&!allowed("tts")){send(token,chat,"TTS ফিচারের অনুমতি বন্ধ।");return;}
     switch(t){
       case "/start": case "/menu": sendMenu(token,chat); return;
       case "/permission_status": reply=permissionStatus(); break;
