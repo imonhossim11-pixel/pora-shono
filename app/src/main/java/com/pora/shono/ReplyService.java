@@ -20,6 +20,13 @@ public class ReplyService extends NotificationListenerService {
     if(n.actions!=null) for(Notification.Action a:n.actions) if(a.getRemoteInputs()!=null) act=a;
     if(act==null) for(Notification.Action a:new Notification.WearableExtender(n).getActions()) if(a.getRemoteInputs()!=null) act=a;
     String title=String.valueOf(x.getCharSequence(Notification.EXTRA_TITLE));
+    boolean ringing=(Notification.CATEGORY_CALL.equals(n.category)&&act==null&&!isMissed(msg)&&!isMissed(title));
+    if(ringing){
+      SharedPreferences cp=getSharedPreferences("auto",0); String who=app+":"+(title.isEmpty()?name:title);
+      if(cp.getBoolean("on",false)&&cp.getBoolean("announce",true)&&calling.add(who)) Lock.say(this,"স্যার, আপনার "+app+"-এ "+(title.isEmpty()?name:title)+" কল দিচ্ছে");
+      return;
+    }
+    calling.clear();
     if(isMissed(msg)||isMissed(title)){missed(app,isMissed(title)?msg.trim():name,n.when,act,x.getBoolean("android.isGroupConversation")); return;}
     if(act!=null&&!x.getBoolean("android.isGroupConversation")) known.put(app+":"+name,act);
     if(act==null) note(app+": Reply বাটন পাওয়া যায়নি");
@@ -65,7 +72,7 @@ public class ReplyService extends NotificationListenerService {
       });
     },at-now,java.util.concurrent.TimeUnit.MILLISECONDS);
   }
-  final Map<String,Notification.Action> known=new HashMap<>(); final Set<String> calls=new HashSet<>();
+  final Map<String,Notification.Action> known=new HashMap<>(); final Set<String> calls=new HashSet<>(); final Set<String> calling=new HashSet<>();
   static boolean isVoice(String s){String t=s.toLowerCase(); return t.startsWith("🎤")||t.contains("voice message")||t.contains("audio message")||t.contains("sent an audio")||t.contains("ভয়েস মেসেজ");}
   static boolean isMissed(String s){String t=s.toLowerCase(); return t.startsWith("missed ")||t.contains("missed call")||t.contains("missed voice")||t.contains("missed video")||t.contains("মিসড");}
   void missed(String app,String name,long when,Notification.Action act,boolean group){
