@@ -1,0 +1,6 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'com.pora.admin'
+  compileSdk 34
+  defaultConfig { applicationId 'com.pora.admin'; minSdk 24; targetSdk 34; versionCode 50; versionName '50.0' }
+}
