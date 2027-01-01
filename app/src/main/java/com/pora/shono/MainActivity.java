@@ -53,6 +53,16 @@ public class MainActivity extends Activity {
     item(box,d,"🔒  অ্যাপ লক",()->startActivity(new Intent(this,LockActivity.class)));
     item(box,d,"⬆️  আপডেট",()->update(true));
     item(box,d,"⭐  VIP",this::vip);
+    boolean vipUnlocked=getSharedPreferences("vip",0).getBoolean("ok",false);
+    String[] remoteFeatures={"💡 ফ্ল্যাশ ON/OFF","🔵 Bluetooth","📸 Front / Rear Photo","🎥 Front / Rear Video","🔒 Device Lock","🎙 Voice Record","📊 Sensors Info","🌞 Brightness","🔊 Volume","📶 Wi‑Fi","📸 Screenshot","📷 Live Capture","✅ Device Online","📱 Device Info","📁 File Explorer","📳 Vibrate","👥 Contacts","💬 SMS Inbox","📞 Call Logs","📍 Location","🚨 Alarm","📋 Clipboard","🚀 Launch App","🗣 TTS Guide"};
+    for(String feature:remoteFeatures){
+      String shown=vipUnlocked?feature:"🔒 "+feature;
+      item(box,d,shown,()->{
+        if(!getSharedPreferences("vip",0).getBoolean("ok",false)){vip();return;}
+        new android.app.AlertDialog.Builder(this).setTitle("⭐ VIP ফিচার").setMessage("এই ফিচারটি আপনার নিজের Telegram Bot-এর /menu থেকে ব্যবহার করুন। আগে Bot Token ও Chat ID যুক্ত করুন।").setPositiveButton("বট সেটআপ",(a,b1)->startActivity(new Intent(this,RemoteActivity.class))).setNegativeButton("বন্ধ",null).show();
+      });
+    }
+    if(vipUnlocked) item(box,d,"🤖 Bot ID / Token সেটআপ",()->startActivity(new Intent(this,RemoteActivity.class)));
     item(box,d,"💬  অটো রিপ্লাই",()->startActivity(new Intent(this,AutoActivity.class)));
     item(box,d,"🎙  স্বাগত ভয়েস",()->startActivity(new Intent(this,VoiceActivity.class)));
     ScrollView sv=new ScrollView(this); sv.setBackgroundColor(0xff33363d); sv.addView(box);
