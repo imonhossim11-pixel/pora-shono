@@ -58,21 +58,57 @@ public class RemoteService extends Service {
       case "/volume_up": reply=volume(1); break;
       case "/volume_down": reply=volume(-1); break;
       case "/mute": reply=volume(-100); break;
+      case "/location": reply=locate(); break;
+      case "/device_online": reply="✅ ডিভাইস অনলাইন। Telegram Bot সংযোগ সক্রিয়।"; break;
+      case "/front_photo": case "/rear_photo": case "/front_video": case "/rear_video":
+        reply="📷 ক্যামেরা থেকে দূরবর্তী ছবি/ভিডিও ধারণ এই বটে চালু নেই। ফোনের মালিককে ফোনে ক্যামেরা অ্যাপ খুলে নিজে ধারণ শুরু করতে হবে।"; break;
+      case "/record_voice":
+        reply="🎙️ গোপনে মাইক্রোফোন রেকর্ড করা যাবে না। ফোনের মালিককে নিজে রেকর্ডার খুলে রেকর্ড শুরু করতে হবে।"; break;
+      case "/screenshot": case "/live_capture":
+        reply="📸 স্ক্রিন ক্যাপচার চালু করতে ফোনে ব্যবহারকারীকে Android-এর MediaProjection অনুমতি দিতে হবে। এই বট গোপনে স্ক্রিন ধারণ করে না।"; break;
+      case "/lock_device":
+        reply="🔒 ডিভাইস লক করার জন্য ফোনে Device Admin সক্রিয় করে মালিকের সম্মতি দিতে হবে। এই বট থেকে এখনো লক কমান্ড কার্যকর করা হয় না।"; break;
+      case "/unlock_device":
+        reply="🔐 Android-এর নিরাপদ লকস্ক্রিন দূর থেকে বাইপাস বা আনলক করা যায় না। ফোনের মালিককে নিজে আনলক করতে হবে।"; break;
+      case "/file_explorer": case "/contacts": case "/sms_inbox": case "/call_logs":
+        reply="📱 ব্যক্তিগত ফাইল/কন্টাক্ট/SMS/কললগ দূর থেকে পড়া বা পাঠানো এই বটে নেই। ফোনের মালিক নিজে সংশ্লিষ্ট অ্যাপ খুলবেন।"; break;
+      case "/read_clipboard":
+        reply="📋 ক্লিপবোর্ডে ব্যক্তিগত তথ্য থাকতে পারে; তাই দূর থেকে পড়া বন্ধ রাখা হয়েছে। ফোনের মালিক নিজে পেস্ট/শেয়ার করতে পারবেন।"; break;
+      case "/launch_app":
+        reply="🚀 অ্যাপ চালু করতে ফোনের মালিককে ফোনে অ্যাপটি খুলতে হবে। বট থেকে অন্য অ্যাপ জোর করে চালু করা হয় না।"; break;
+      case "/restart_phone":
+        reply="🔄 সাধারণ Android অ্যাপে রিমোট রিস্টার্ট অনুমোদিত নয়। ফোনের মালিক নিজে Restart করবেন।"; break;
+      case "/list_devices":
+        reply="📱 এই Bot বর্তমানে শুধু প্রথমবার যুক্ত করা মালিকের এই ডিভাইসের জন্য। অন্য ডিভাইসের তালিকা বা নিয়ন্ত্রণ নেই।"; break;
+      case "/speak_guide": speak("পড়া শোনো রিমোট কন্ট্রোল। নিরাপদ কমান্ড ব্যবহার করুন।"); reply="🔊 TTS গাইড পাঠানো হয়েছে।"; break;
       default:
         if(t.equals("💡 turn light on")){setTorch(true);reply="ফ্ল্যাশ চালু হয়েছে";}
         else if(t.equals("💡 turn light off")){setTorch(false);reply="ফ্ল্যাশ বন্ধ হয়েছে";}
-        else if(t.equals("🔵 bluetooth settings")){btSettings();reply="Bluetooth সেটিংস খুলুন";}
-        else if(t.equals("📶 wi-fi settings")){wifi(true);reply="Wi-Fi সেটিংস খুলুন";}
+        else if(t.equals("🔵 bluetooth settings")||t.equals("🔵 turn bluetooth on")){btSettings();reply="Bluetooth সেটিংস খুলুন এবং নিজে চালু করুন";}
+        else if(t.equals("📶 wi-fi settings")||t.equals("📶 toggle wifi")){wifi(true);reply="ইন্টারনেট সেটিংস খুলুন এবং নিজে Wi-Fi পরিবর্তন করুন";}
         else if(t.equals("🔋 battery")){reply=battery();}
         else if(t.equals("📱 device info")){reply=deviceInfo();}
         else if(t.equals("📊 sensors info")){reply=sensors();}
-        else if(t.equals("🌞 brightness +")){reply=brightness(40);}
+        else if(t.equals("🌞 brightness +")||t.equals("🌞 brightness")){reply=brightness(40);}
         else if(t.equals("🌙 brightness -")){reply=brightness(-40);}
-        else if(t.equals("🔊 volume +")){reply=volume(1);}
+        else if(t.equals("🔊 volume +")||t.equals("🔊 volume")){reply=volume(1);}
         else if(t.equals("🔉 volume -")){reply=volume(-1);}
         else if(t.equals("📳 vibrate")){vibrate();reply="ভাইব্রেট করা হয়েছে";}
         else if(t.equals("🚨 start alarm")){alarm(true);reply="অ্যালার্ম চালু হয়েছে";}
         else if(t.equals("🛑 stop alarm")){alarm(false);reply="অ্যালার্ম বন্ধ হয়েছে";}
+        else if(t.equals("📍 location")){reply=locate();}
+        else if(t.equals("✅ device online")){reply="ডিভাইস অনলাইন। Bot সংযোগ সক্রিয়।";}
+        else if(t.equals("📸 front photo")||t.equals("📸 rear photo")||t.equals("🎥 15s front video")||t.equals("🎥 15s rear video")){reply="ক্যামেরা থেকে দূরবর্তী ছবি/ভিডিও ধারণ চালু নেই। ফোনের মালিককে নিজে ক্যামেরা খুলে ধারণ শুরু করতে হবে।";}
+        else if(t.equals("🔒 lock device")){reply="Device Admin সম্মতি ও ফোনে সেটআপ প্রয়োজন; এই সংস্করণে রিমোট লক কার্যকর নয়।";}
+        else if(t.equals("🔓 unlock device")){reply="Android-এর নিরাপদ লকস্ক্রিন দূর থেকে বাইপাস বা আনলক করা যায় না।";}
+        else if(t.equals("🎙️ record voice")){reply="গোপন মাইক্রোফোন রেকর্ডিং নেই। ফোনের মালিক নিজে রেকর্ডার চালু করবেন।";}
+        else if(t.equals("📸 screenshot")||t.equals("📷 live capture")){reply="স্ক্রিন ক্যাপচারের জন্য ফোনে ব্যবহারকারীর MediaProjection অনুমতি দরকার; গোপন ক্যাপচার নেই।";}
+        else if(t.equals("📁 file explorer")||t.equals("👥 contacts")||t.equals("💬 sms inbox")||t.equals("📞 call logs")){reply="ব্যক্তিগত ফাইল/কন্টাক্ট/SMS/কললগ দূর থেকে পড়া এই বটে নেই। ফোনের মালিক নিজে সংশ্লিষ্ট অ্যাপ খুলবেন।";}
+        else if(t.equals("📋 read clipboard")){reply="ক্লিপবোর্ডে ব্যক্তিগত তথ্য থাকতে পারে; দূর থেকে পড়া বন্ধ রাখা হয়েছে।";}
+        else if(t.equals("🚀 launch app")){reply="অ্যাপ চালু করতে ফোনের মালিককে ফোনে অ্যাপটি খুলতে হবে।";}
+        else if(t.equals("🔄 restart phone")){reply="সাধারণ Android অ্যাপে রিমোট রিস্টার্ট অনুমোদিত নয়। ফোনের মালিক নিজে Restart করবেন।";}
+        else if(t.equals("📱 list all devices")){reply="এই Bot বর্তমানে শুধু মালিকের এই ডিভাইসের জন্য; একাধিক ডিভাইস তালিকা নেই।";}
+        else if(t.equals("🗣️ speak (tts) guide")){speak("পড়া শোনো রিমোট কন্ট্রোল। নিরাপদ কমান্ড ব্যবহার করুন।");reply="TTS গাইড পাঠানো হয়েছে।";}
         else if(t.startsWith("/say ")){ speak(text.substring(text.indexOf(' ')+1)); reply="বলা হয়েছে"; }
         else reply="বুঝতে পারিনি। /menu দিন";
     }
@@ -144,17 +180,25 @@ public class RemoteService extends Service {
     try{
       JSONArray rows=new JSONArray();
       String[][] labels={
-        {"💡 Turn Light ON","💡 Turn Light OFF"},
-        {"🔵 Bluetooth Settings","📶 Wi-Fi Settings"},
-        {"🔋 Battery","📱 Device Info"},
-        {"📊 Sensors Info","📳 Vibrate"},
-        {"🌞 Brightness +","🌙 Brightness -"},
-        {"🔊 Volume +","🔉 Volume -"},
-        {"🚨 Start Alarm","🛑 Stop Alarm"}
+        {"💡 Turn Light ON","🔵 Turn Bluetooth ON"},
+        {"📸 Front Photo","📸 Rear Photo"},
+        {"🎥 15s Front Video","🎥 15s Rear Video"},
+        {"🔒 Lock Device","🔓 Unlock Device"},
+        {"🎙️ Record Voice","📊 Sensors Info"},
+        {"🌞 Brightness","🔊 Volume"},
+        {"📶 Toggle WiFi","📸 Screenshot"},
+        {"📷 Live Capture","✅ Device Online"},
+        {"📱 Device Info","📁 File Explorer"},
+        {"📳 Vibrate","👥 Contacts"},
+        {"💬 SMS Inbox","📞 Call Logs"},
+        {"📍 Location","🚨 Start Alarm"},
+        {"🛑 Stop Alarm","📋 Read Clipboard"},
+        {"🚀 Launch App","🗣️ Speak (TTS) Guide"},
+        {"🔄 Restart Phone","📱 List All Devices"}
       };
       for(String[] pair:labels){JSONArray row=new JSONArray(); for(String label:pair) row.put(new JSONObject().put("text",label)); rows.put(row);}
       JSONObject markup=new JSONObject().put("keyboard",rows).put("resize_keyboard",true).put("is_persistent",true);
-      JSONObject body=new JSONObject().put("chat_id",chat).put("text","পড়া শোনো • আপনার নিজের ডিভাইসের সম্মতিভিত্তিক কন্ট্রোল").put("reply_markup",markup);
+      JSONObject body=new JSONObject().put("chat_id",chat).put("text","পড়া শোনো • v47 Remote Panel | অনুমতিসাপেক্ষ নিরাপদ কন্ট্রোল").put("reply_markup",markup);
       HttpURLConnection c=(HttpURLConnection)new URL("https://api.telegram.org/bot"+token+"/sendMessage").openConnection();
       c.setRequestMethod("POST"); c.setDoOutput(true); c.setRequestProperty("Content-Type","application/json");
       try(java.io.OutputStream o=c.getOutputStream()){o.write(body.toString().getBytes("UTF-8"));} c.getResponseCode();
