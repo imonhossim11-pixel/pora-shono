@@ -129,15 +129,6 @@ public class RemoteService extends Service {
     tts[0]=new TextToSpeech(this,s->{if(s==0){tts[0].setLanguage(new Locale("bn")); tts[0].speak(words,0,null,"r");}});
     new Handler(Looper.getMainLooper()).postDelayed(()->tts[0].shutdown(),8000);
   }
-  String locate(){
-    try{
-      LocationManager lm=(LocationManager)getSystemService(LOCATION_SERVICE);
-      Location l=null;
-      for(String p:lm.getProviders(true)){Location x=lm.getLastKnownLocation(p); if(x!=null&&(l==null||x.getTime()>l.getTime())) l=x;}
-      if(l==null) return "অবস্থান পাওয়া যায়নি (Location অন আছে কি না দেখুন)";
-      return "https://maps.google.com/?q="+l.getLatitude()+","+l.getLongitude();
-    }catch(Exception e){return "অনুমতি নেই";}
-  }
   void send(String token,long chat,String text){
     try{
       String body=new JSONObject().put("chat_id",chat).put("text",text).toString();
