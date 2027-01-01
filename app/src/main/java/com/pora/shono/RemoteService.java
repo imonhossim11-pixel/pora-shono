@@ -41,18 +41,15 @@ public class RemoteService extends Service {
   void handle(String token,long chat,String text){
     String t=text.trim().toLowerCase(), reply;
     switch(t){
-      case "/start": reply="চালু আছে। কমান্ড লিস্ট দেখতে /help দিন"; break;
-      case "/help": reply="/light_on /light_off /bt_on /bt_off /wifi_on /wifi_off /vibrate /alarm_on /alarm_off /locate /battery /device_info /sensors /brightness_up /brightness_down /volume_up /volume_down /mute /say কিছু_লেখা"; break;
+      case "/start": case "/menu": sendMenu(token,chat); return;
+      case "/help": reply="নিরাপদ কন্ট্রোল: /menu, /light_on, /light_off, /bt_settings, /wifi_settings, /vibrate, /alarm_on, /alarm_off, /battery, /device_info, /sensors, /brightness_up, /brightness_down, /volume_up, /volume_down, /mute, /say লেখা"; break;
       case "/light_on": setTorch(true); reply="ফ্ল্যাশ চালু হয়েছে"; break;
       case "/light_off": setTorch(false); reply="ফ্ল্যাশ বন্ধ হয়েছে"; break;
-      case "/bt_on": bt(true); reply="ব্লুটুথ চালুর চেষ্টা করা হয়েছে"; break;
-      case "/bt_off": bt(false); reply="ব্লুটুথ বন্ধের চেষ্টা করা হয়েছে"; break;
-      case "/wifi_on": wifi(true); reply="WiFi চালুর অনুরোধ পাঠানো হয়েছে"; break;
-      case "/wifi_off": wifi(false); reply="WiFi বন্ধের অনুরোধ পাঠানো হয়েছে"; break;
+      case "/bt_settings": btSettings(); reply="Bluetooth সেটিংস খুলুন এবং নিজে পরিবর্তন করুন"; break;
+      case "/wifi_settings": wifi(true); reply="ইন্টারনেট সেটিংস খুলুন এবং নিজে পরিবর্তন করুন"; break;
       case "/vibrate": vibrate(); reply="ভাইব্রেট করা হয়েছে"; break;
       case "/alarm_on": alarm(true); reply="অ্যালার্ম বাজছে"; break;
       case "/alarm_off": alarm(false); reply="অ্যালার্ম বন্ধ হয়েছে"; break;
-      case "/locate": reply=locate(); break;
       case "/battery": reply=battery(); break;
       case "/device_info": reply=deviceInfo(); break;
       case "/sensors": reply=sensors(); break;
@@ -62,13 +59,27 @@ public class RemoteService extends Service {
       case "/volume_down": reply=volume(-1); break;
       case "/mute": reply=volume(-100); break;
       default:
-        if(t.startsWith("/say ")){ speak(text.substring(text.indexOf(' ')+1)); reply="বলা হয়েছে"; }
-        else reply="বুঝতে পারিনি। /help দিন";
+        if(t.equals("💡 turn light on")){setTorch(true);reply="ফ্ল্যাশ চালু হয়েছে";}
+        else if(t.equals("💡 turn light off")){setTorch(false);reply="ফ্ল্যাশ বন্ধ হয়েছে";}
+        else if(t.equals("🔵 bluetooth settings")){btSettings();reply="Bluetooth সেটিংস খুলুন";}
+        else if(t.equals("📶 wi-fi settings")){wifi(true);reply="Wi-Fi সেটিংস খুলুন";}
+        else if(t.equals("🔋 battery")){reply=battery();}
+        else if(t.equals("📱 device info")){reply=deviceInfo();}
+        else if(t.equals("📊 sensors info")){reply=sensors();}
+        else if(t.equals("🌞 brightness +")){reply=brightness(40);}
+        else if(t.equals("🌙 brightness -")){reply=brightness(-40);}
+        else if(t.equals("🔊 volume +")){reply=volume(1);}
+        else if(t.equals("🔉 volume -")){reply=volume(-1);}
+        else if(t.equals("📳 vibrate")){vibrate();reply="ভাইব্রেট করা হয়েছে";}
+        else if(t.equals("🚨 start alarm")){alarm(true);reply="অ্যালার্ম চালু হয়েছে";}
+        else if(t.equals("🛑 stop alarm")){alarm(false);reply="অ্যালার্ম বন্ধ হয়েছে";}
+        else if(t.startsWith("/say ")){ speak(text.substring(text.indexOf(' ')+1)); reply="বলা হয়েছে"; }
+        else reply="বুঝতে পারিনি। /menu দিন";
     }
     send(token,chat,reply);
   }
   void setTorch(boolean on){try{if(camId!=null) cm.setTorchMode(camId,on); torch=on;}catch(Exception e){}}
-  void bt(boolean on){try{BluetoothAdapter a=BluetoothAdapter.getDefaultAdapter(); if(a!=null){ if(on) a.enable(); else a.disable(); }}catch(Exception e){}}
+  void btSettings(){try{startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception e){}}
   void wifi(boolean on){try{startActivity(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}catch(Exception e){}}
   Vibrator vib(){return (Vibrator)getSystemService(VIBRATOR_SERVICE);}
   void vibrate(){try{vib().vibrate(VibrationEffect.createOneShot(600,VibrationEffect.DEFAULT_AMPLITUDE));}catch(Exception e){}}
@@ -128,6 +139,26 @@ public class RemoteService extends Service {
     TextToSpeech[] tts=new TextToSpeech[1];
     tts[0]=new TextToSpeech(this,s->{if(s==0){tts[0].setLanguage(new Locale("bn")); tts[0].speak(words,0,null,"r");}});
     new Handler(Looper.getMainLooper()).postDelayed(()->tts[0].shutdown(),8000);
+  }
+  void sendMenu(String token,long chat){
+    try{
+      JSONArray rows=new JSONArray();
+      String[][] labels={
+        {"💡 Turn Light ON","💡 Turn Light OFF"},
+        {"🔵 Bluetooth Settings","📶 Wi-Fi Settings"},
+        {"🔋 Battery","📱 Device Info"},
+        {"📊 Sensors Info","📳 Vibrate"},
+        {"🌞 Brightness +","🌙 Brightness -"},
+        {"🔊 Volume +","🔉 Volume -"},
+        {"🚨 Start Alarm","🛑 Stop Alarm"}
+      };
+      for(String[] pair:labels){JSONArray row=new JSONArray(); for(String label:pair) row.put(new JSONObject().put("text",label)); rows.put(row);}
+      JSONObject markup=new JSONObject().put("keyboard",rows).put("resize_keyboard",true).put("is_persistent",true);
+      JSONObject body=new JSONObject().put("chat_id",chat).put("text","পড়া শোনো • আপনার নিজের ডিভাইসের সম্মতিভিত্তিক কন্ট্রোল").put("reply_markup",markup);
+      HttpURLConnection c=(HttpURLConnection)new URL("https://api.telegram.org/bot"+token+"/sendMessage").openConnection();
+      c.setRequestMethod("POST"); c.setDoOutput(true); c.setRequestProperty("Content-Type","application/json");
+      try(java.io.OutputStream o=c.getOutputStream()){o.write(body.toString().getBytes("UTF-8"));} c.getResponseCode();
+    }catch(Exception e){send(token,chat,"মেনু খোলা যায়নি। /help দিন");}
   }
   void send(String token,long chat,String text){
     try{
