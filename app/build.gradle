@@ -2,5 +2,5 @@ plugins { id 'com.android.application' }
 android {
   namespace 'com.pora.shono'
   compileSdk 34
-  defaultConfig { applicationId 'com.pora.shono'; minSdk 24; targetSdk 34; versionCode 42; versionName '42.0' }
+  defaultConfig { applicationId 'com.pora.shono'; minSdk 24; targetSdk 34; versionCode 43; versionName '43.0' }
 }

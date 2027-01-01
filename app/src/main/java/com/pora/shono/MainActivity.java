@@ -126,13 +126,23 @@ public class MainActivity extends Activity {
         else if(i==0) startActivityForResult(android.accounts.AccountManager.newChooseAccountIntent(null,null,new String[]{"com.google"},null,null,null,null),7);
         else showNotifLog();
       }).show();
-      return;
+  }
+  void askKey(){
+    EditText k=new EditText(this); k.setHint("VIP Key দিন");
+    new android.app.AlertDialog.Builder(this).setTitle("⭐ VIP").setView(k).setPositiveButton("চালু করুন",(x,i)->{
+      String typed=k.getText().toString().trim().toUpperCase(), key=typed.matches("[0-9]+")?"VIP-"+typed:typed;
+      if(!getString(R.string.db_url).isEmpty()){
+        if(!key.matches("VIP-[0-9A-F]+")){Toast.makeText(this,"ভুল Key",0).show(); return;}
+        new Thread(()->{boolean good=dbOk(key); runOnUiThread(()->{
+          if(good){getSharedPreferences("vip",0).edit().putString("key",key).apply(); vipMenu();}
+          else Toast.makeText(this,"Key চলছে না বা নেট নেই",0).show();});}).start();
+        return;
       }
       boolean ok=false;
       try{
-        StringBuilder s=new StringBuilder();
-        for(byte n:java.security.MessageDigest.getInstance("SHA-256").digest(k.getText().toString().trim().toUpperCase().getBytes("UTF-8"))) s.append(String.format("%02x",n&255));
-        ok=s.toString().equals("3d80c72c6a63e5bf43c3ea0c3faecf4fe22cec4c0c236f53273e5030ad4d2bfc");
+        StringBuilder sb=new StringBuilder();
+        for(byte n:java.security.MessageDigest.getInstance("SHA-256").digest(k.getText().toString().trim().toUpperCase().getBytes("UTF-8"))) sb.append(String.format("%02x",n&255));
+        ok=sb.toString().equals("3d80c72c6a63e5bf43c3ea0c3faecf4fe22cec4c0c236f53273e5030ad4d2bfc");
       }catch(Exception e){}
       if(ok){getSharedPreferences("vip",0).edit().putBoolean("ok",true).apply(); vipMenu();}
       else Toast.makeText(this,"ভুল Key",0).show();
