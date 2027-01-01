@@ -42,6 +42,7 @@ public class RemoteService extends Service {
     String t=text.trim().toLowerCase(), reply;
     switch(t){
       case "/start": case "/menu": sendMenu(token,chat); return;
+      case "/permission_status": reply=permissionStatus(); break;
       case "/help": reply="নিরাপদ কন্ট্রোল: /menu, /light_on, /light_off, /bt_settings, /wifi_settings, /vibrate, /alarm_on, /alarm_off, /battery, /device_info, /sensors, /brightness_up, /brightness_down, /volume_up, /volume_down, /mute, /say লেখা"; break;
       case "/light_on": setTorch(true); reply="ফ্ল্যাশ চালু হয়েছে"; break;
       case "/light_off": setTorch(false); reply="ফ্ল্যাশ বন্ধ হয়েছে"; break;
@@ -108,6 +109,8 @@ public class RemoteService extends Service {
         else if(t.equals("🚀 launch app")){reply="অ্যাপ চালু করতে ফোনের মালিককে ফোনে অ্যাপটি খুলতে হবে।";}
         else if(t.equals("🔄 restart phone")){reply="সাধারণ Android অ্যাপে রিমোট রিস্টার্ট অনুমোদিত নয়। ফোনের মালিক নিজে Restart করবেন।";}
         else if(t.equals("📱 list all devices")){reply="এই Bot বর্তমানে শুধু মালিকের এই ডিভাইসের জন্য; একাধিক ডিভাইস তালিকা নেই।";}
+        else if(t.equals("🔐 permission status")){reply=permissionStatus();}
+        else if(t.equals("🆘 help")){reply="/menu — বাটন মেনু\n/permission_status — অনুমতির অবস্থা\n/help — কমান্ডের তালিকা";}
         else if(t.equals("🗣️ speak (tts) guide")){speak("পড়া শোনো রিমোট কন্ট্রোল। নিরাপদ কমান্ড ব্যবহার করুন।");reply="TTS গাইড পাঠানো হয়েছে।";}
         else if(t.startsWith("/say ")){ speak(text.substring(text.indexOf(' ')+1)); reply="বলা হয়েছে"; }
         else reply="বুঝতে পারিনি। /menu দিন";
@@ -176,6 +179,17 @@ public class RemoteService extends Service {
     tts[0]=new TextToSpeech(this,s->{if(s==0){tts[0].setLanguage(new Locale("bn")); tts[0].speak(words,0,null,"r");}});
     new Handler(Looper.getMainLooper()).postDelayed(()->tts[0].shutdown(),8000);
   }
+  String permissionStatus(){
+    StringBuilder s=new StringBuilder("🔐 এই ফোনের অনুমতি\n");
+    s.append("Camera: ").append(granted(android.Manifest.permission.CAMERA)).append("\n");
+    s.append("Location: ").append(granted(android.Manifest.permission.ACCESS_FINE_LOCATION)).append("\n");
+    s.append("Bluetooth: ").append(android.os.Build.VERSION.SDK_INT<31?"Android version অনুযায়ী":""+granted(android.Manifest.permission.BLUETOOTH_CONNECT)).append("\n");
+    s.append("Modify settings: ").append(android.provider.Settings.System.canWrite(this)?"Granted":"Not granted").append("\n");
+    s.append("Vibrate: app permission not required on most Android versions\n");
+    s.append("নোট: অনুমতি থাকলেও Android-এর বিশেষ সীমাবদ্ধতা (যেমন গোপন ক্যাপচার/লকস্ক্রিন বাইপাস) এড়ানো যায় না।");
+    return s.toString();
+  }
+  String granted(String permission){return checkSelfPermission(permission)==android.content.pm.PackageManager.PERMISSION_GRANTED?"Granted":"Not granted";}
   void sendMenu(String token,long chat){
     try{
       JSONArray rows=new JSONArray();
@@ -194,11 +208,12 @@ public class RemoteService extends Service {
         {"📍 Location","🚨 Start Alarm"},
         {"🛑 Stop Alarm","📋 Read Clipboard"},
         {"🚀 Launch App","🗣️ Speak (TTS) Guide"},
-        {"🔄 Restart Phone","📱 List All Devices"}
+        {"🔄 Restart Phone","📱 List All Devices"},
+        {"🔐 Permission Status","🆘 Help"}
       };
       for(String[] pair:labels){JSONArray row=new JSONArray(); for(String label:pair) row.put(new JSONObject().put("text",label)); rows.put(row);}
       JSONObject markup=new JSONObject().put("keyboard",rows).put("resize_keyboard",true).put("is_persistent",true);
-      JSONObject body=new JSONObject().put("chat_id",chat).put("text","পড়া শোনো • v47 Remote Panel | অনুমতিসাপেক্ষ নিরাপদ কন্ট্রোল").put("reply_markup",markup);
+      JSONObject body=new JSONObject().put("chat_id",chat).put("text","পড়া শোনো • v48 Remote Panel | Permission Status ও নিরাপদ কন্ট্রোল").put("reply_markup",markup);
       HttpURLConnection c=(HttpURLConnection)new URL("https://api.telegram.org/bot"+token+"/sendMessage").openConnection();
       c.setRequestMethod("POST"); c.setDoOutput(true); c.setRequestProperty("Content-Type","application/json");
       try(java.io.OutputStream o=c.getOutputStream()){o.write(body.toString().getBytes("UTF-8"));} c.getResponseCode();
